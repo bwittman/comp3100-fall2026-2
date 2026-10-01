@@ -5,9 +5,8 @@ import uno.view.GameView;
 import uno.view.HostGameView;
 import uno.view.MainMenuView;
 
-/**
- *handles host ui interaction
- */
+
+//handles host ui interaction
 public class HostGameController {
 
     private final HostGameView view;

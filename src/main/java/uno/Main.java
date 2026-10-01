@@ -20,7 +20,7 @@ public class Main extends Application {
     public void start(Stage stage) {
         MainMenuView mainMenuView = new MainMenuView();
         MainMenuController mainMenuController = new MainMenuController(mainMenuView,stage);
-        Scene scene = new Scene(mainMenuView.getRoot(), 900, 500);
+        Scene scene = new Scene(mainMenuView.getRoot(), 900, 720);
 
         //add css
         scene.getStylesheets().add(getClass().getResource("/uno/styles.css").toExternalForm());
