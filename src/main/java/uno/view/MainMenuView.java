@@ -12,7 +12,7 @@ import javafx.scene.layout.StackPane;
 public class MainMenuView {
     private final VBox root;
     private final Button hostButton;
-    //private final Button joinButton;
+    private final Button joinButton;
     //private final Button rulesButton;
     //private final Button exitButton;
     public MainMenuView(){
@@ -22,12 +22,12 @@ public class MainMenuView {
         Label title = new Label("UNO");
         title.getStyleClass().add("game-title");
         hostButton = new Button("Host Game");
-        //joinButton = new Button("Join Game");
+        joinButton = new Button("Join Game");
         //rulesButton = new Button("Rules");
         //exitButton = new Button("Exit");
 
         root.getChildren().addAll(
-          title , hostButton //, joinButton,rulesButton,exitButton
+          title , hostButton , joinButton//,rulesButton,exitButton
         );
     }
 
@@ -37,10 +37,11 @@ public class MainMenuView {
     public Button getHostButton() {
         return hostButton;
     }
-/*
+
     public Button getJoinButton() {
         return joinButton;
     }
+    /*
     public Button getRulesButton(){
         return rulesButton;
     }

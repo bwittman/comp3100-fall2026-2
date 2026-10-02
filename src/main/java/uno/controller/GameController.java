@@ -25,7 +25,7 @@ public class GameController {
     private final Player player;
     private final Player ai;
     private final BotStrategy botStrategy = new SimpleBotStrategy();
-    private final PauseTransition aiDelay = new PauseTransition(Duration.seconds(1));
+    private final PauseTransition aiDelay = new PauseTransition(Duration.seconds(1.2));
     private Card requiredDrawnCard; //remembers playable drawn card
 
     public GameController(GameView view, Stage stage) {

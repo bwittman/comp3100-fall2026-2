@@ -1,8 +1,11 @@
 package uno.controller;
+import javafx.scene.control.Alert;
 import javafx.stage.Stage;
 import uno.view.HostGameView;
 import  uno.view.MainMenuView;
 import uno.controller.HostGameController;
+
+import javax.swing.*;
 
 //handling main menu user interaction
 public class MainMenuController {
@@ -16,6 +19,14 @@ public class MainMenuController {
     }
     private void setupButtonActions(){
         view.getHostButton().setOnAction(event->openHostGame()); //on host button click
+        //remove this later on final game
+        view.getJoinButton().setOnAction(event -> {
+            Alert alert = new Alert(Alert.AlertType.INFORMATION);
+            alert.setTitle("Join Game");
+            alert.setHeaderText(null);
+            alert.setContentText("Currently in progress.");
+            alert.showAndWait();
+        });
     }
 
     private void openHostGame(){
