@@ -1,12 +1,15 @@
 package uno.model;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Collections;
+
 /**
  * Control the UNO game
  * manages player, turns, draw pile, discard pile, overall state
  * doesn't handle ui, networking, and audio
- * */
+ *
+ */
 public class GameEngine {
 
     private final Deck deck;
@@ -26,6 +29,7 @@ public class GameEngine {
         currentColor = null;
         turnDirection = 1;
     }
+
     /**
      * Starts a new UNO round
      */
@@ -33,17 +37,21 @@ public class GameEngine {
         dealStartingHands();
         startDiscardPile();
     }
+
     /**
      * Adds a player to the game.
+     *
      * @param player : the player to add
      */
     public void addPlayer(Player player) {
         players.add(player);
     }
+
     //return the players currently in game
     public List<Player> getPlayers() {
         return players;
     }
+
     /**
      * deal seven cards to each player at the start of the game.
      */
@@ -55,6 +63,7 @@ public class GameEngine {
             }
         }
     }
+
     /**
      * Places the first card into the discard pile.
      */
@@ -70,6 +79,7 @@ public class GameEngine {
         discardPile.add(firstCard);
         currentColor = firstCard.getColor();
     }
+
     /**
      * Returns the card currently on top of the discard pile.
      */
@@ -80,6 +90,7 @@ public class GameEngine {
 
         return discardPile.get(discardPile.size() - 1);
     }
+
     /**
      * Returns the player whose turn it currently is.
      */
@@ -90,6 +101,7 @@ public class GameEngine {
 
         return players.get(currentPlayerIndex);
     }
+
     /**
      * Draws one card for the current player.
      *
@@ -115,6 +127,7 @@ public class GameEngine {
 
         return card;
     }
+
     /**
      * Moves the turn to the next player.
      * we dont cover skip, reverse, draw two and wild draw four yet
@@ -132,12 +145,31 @@ public class GameEngine {
             currentPlayerIndex = players.size() - 1;
         }
     }
+
     /**
      * Reverses the direction of play.
      */
     public void reverseDirection() {
 
         turnDirection = turnDirection * -1;
+    }
+    public boolean canPlayCard(Card card) {
+        Player player = getCurrentPlayer();
+        Card topCard = getTopDiscardCard();
+
+        if (card == null || player == null || topCard == null) {
+            return false;
+        }
+
+        if (!player.getHand().contains(card)) {
+            return false;
+        }
+
+        if (card.getType() == Card.Type.WILD_DRAW_FOUR) {
+            return ruleValidator.canPlayWildDrawFour(player, currentColor);
+        }
+
+        return ruleValidator.canPlay(card, topCard, currentColor);
     }
 
     /**
@@ -147,36 +179,25 @@ public class GameEngine {
      * @return true if the card was successfully played
      */
     public boolean playCard(Card card) {
+        if (!canPlayCard(card)) {
+            return false;
+        }
+
         Player player = getCurrentPlayer();
-        if (player == null) {
-            return false;
-        }
-        Card topCard = getTopDiscardCard();
-        if (topCard == null) {
-            return false;
-        }
-        if (!player.getHand().contains(card)) {
-            return false;
-        }
-        if (card.getType() == Card.Type.WILD_DRAW_FOUR) {
-            if (!ruleValidator.canPlayWildDrawFour(player, currentColor)) {
-                return false;
-            }
-        } else {
-            if (!ruleValidator.canPlay(card, topCard, currentColor)) {
-                return false;
-            }
-        }
         player.removeCard(card);
         discardPile.add(card);
+
         if (card.getColor() != Card.Color.WILD) {
             currentColor = card.getColor();
         }
+
         return true;
     }
+
     public void skipNextPlayer() {
-        //nextTurn();
+        nextTurn();
     }
+
     /**
      * Makes the next player draw two cards.
      */
@@ -185,6 +206,7 @@ public class GameEngine {
         drawCard();
         drawCard();
     }
+
     /**
      * Makes the next player draw four cards.
      */
@@ -195,6 +217,7 @@ public class GameEngine {
         drawCard();
         drawCard();
     }
+
     /**
      * Sets the active color after a Wild card is played.
      *
@@ -212,12 +235,14 @@ public class GameEngine {
 
         currentColor = color;
     }
+
     /**
      * Returns the color currently active for rule checking.
      */
     public Card.Color getCurrentColor() {
         return currentColor;
     }
+
     /**
      * Rebuilds the draw pile from the discard pile when
      * the draw pile runs out of cards.
@@ -234,6 +259,7 @@ public class GameEngine {
         discardPile.clear();
         discardPile.add(topCard);
     }
+
     /**
      * Applies the special effect of a card after it has been played.
      *
@@ -243,27 +269,35 @@ public class GameEngine {
         if (card == null) {
             return;
         }
-        if (card.getType() == Card.Type.REVERSE) {
-            reverseDirection();
-        }
-        if (card.getType() == Card.Type.SKIP) {
-            nextTurn();
-            nextTurn();
-        }
-        if (card.getType() == Card.Type.DRAW_TWO) {
-            nextTurn();
-            drawTwoCards();
-        }
-        if (card.getType() == Card.Type.WILD_DRAW_FOUR) {
-            nextTurn();
-            drawFourCards();
+
+        switch (card.getType()) {
+            case REVERSE -> {
+                reverseDirection();
+                if (players.size() == 2) {
+                    skipNextPlayer();
+                }
+            }
+            case SKIP -> skipNextPlayer();
+            case DRAW_TWO -> {
+                nextTurn();
+                drawTwoCards();
+            }
+            case WILD_DRAW_FOUR -> {
+                nextTurn();
+                drawFourCards();
+            }
+            default -> {
+                // Number cards and regular Wild cards have no extra effect here.
+            }
         }
     }
+
     public void completeTurn(Card card) {
-        applyCardEffect(card);
-        if (card.getType() != Card.Type.SKIP && card.getType() != Card.Type.DRAW_TWO && card.getType() != Card.Type.WILD_DRAW_FOUR) {
-            nextTurn();
+        if (card == null) {
+            return;
         }
+        applyCardEffect(card);
+        nextTurn();
     }
 
     /**
@@ -279,13 +313,16 @@ public class GameEngine {
         }
         return null;
     }
+
     //return deck size from draw pile
-    public int getDeckSize(){
+    public int getDeckSize() {
         return deck.size();
     }
+
     //return discard pile ize
-    public int getDiscardPileSize(){
+    public int getDiscardPileSize() {
         return discardPile.size();
     }
+
 
 }

@@ -3,9 +3,8 @@ import javafx.stage.Stage;
 import uno.view.HostGameView;
 import  uno.view.MainMenuView;
 import uno.controller.HostGameController;
-/**
- * Handling main menu user interaction
- *  */
+
+//handling main menu user interaction
 public class MainMenuController {
     private final MainMenuView view;
     private final Stage stage;
