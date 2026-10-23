@@ -1,81 +1,73 @@
+
 package uno.view;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.layout.VBox;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.Dialog;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
-
-import java.util.List;
+import javafx.scene.layout.VBox;
 
 import uno.model.Card;
 
-import java.util.Locale;
 import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.function.Consumer;
 
-import javafx.scene.control.ButtonType;
-import javafx.scene.control.Dialog;
-import javafx.scene.layout.GridPane;
-import javafx.scene.control.ScrollPane;
-
-/**
- * Display the main game screen (show players hand, discard pile, draw pile)
- */
 public class GameView {
+
     private final VBox root;
     private final Button exitButton;
     private final Button drawCardButton;
-    private final Label aiCards;
+    private final VBox playerInfo;
     private final Label activeColor;
     private final Label actionMessage;
     private final Label handLabel;
     private final Button discardPile;
     private final HBox handCards;
-    private String discardColorStyle;
-    private final List<Button> handButtons = new ArrayList<>();
     private final Label drawPile;
+
+    private String discardColorStyle;
+
+    private final List<Button> handButtons = new ArrayList<>();
+    private Consumer<Card> onCardPlayed = card -> {};
 
     public GameView() {
         root = new VBox(20);
         root.setPadding(new Insets(20));
         root.setAlignment(Pos.TOP_CENTER);
 
-        // Top row.
         exitButton = new Button("< Exit Game");
 
-        Label aiLabel = new Label("AI"); //for demo
-        aiLabel.getStyleClass().add("game-section-title");
-
-        aiCards = new Label("Cards: 7");
-        aiCards.getStyleClass().add("secondary-label");
-
-        VBox aiInfo = new VBox(5, aiLabel, aiCards);
-        aiInfo.setAlignment(Pos.CENTER);
+        playerInfo = new VBox(5);
+        playerInfo.setAlignment(Pos.CENTER);
+        playerInfo.getStyleClass().add("player-info-panel");
 
         BorderPane topRow = new BorderPane();
-
-
         topRow.setLeft(exitButton);
-        topRow.setCenter(aiInfo);
+        topRow.setCenter(playerInfo);
 
-        // main game area css
         drawPile = new Label("DRAW\nPILE");
         discardPile = new Button("DISCARD PILE");
 
         drawPile.getStyleClass().add("draw-pile");
         drawPile.setWrapText(true);
+
         discardPile.getStyleClass().add("uno-card");
         discardPile.setWrapText(true);
+        discardPile.setDisable(true);
 
         drawCardButton = new Button("Draw Card");
 
-        // Center the draw button directly beneath the draw pile.
         VBox drawArea = new VBox(12, drawPile, drawCardButton);
         drawArea.setAlignment(Pos.TOP_CENTER);
 
-        // Align the draw pile and discard card at the top.
         HBox piles = new HBox(50, drawArea, discardPile);
         piles.setAlignment(Pos.TOP_CENTER);
 
@@ -85,25 +77,21 @@ public class GameView {
         actionMessage = new Label("Your Turn");
         actionMessage.getStyleClass().add("turn-label");
 
-        // Keep the turn message and active color directly above each other.
         VBox gameStatus = new VBox(4, actionMessage, activeColor);
         gameStatus.setAlignment(Pos.CENTER);
 
-        // Leave a small gap beneath the pile and draw button area.
         VBox mainGameArea = new VBox(8, piles, gameStatus);
         mainGameArea.setAlignment(Pos.CENTER);
         mainGameArea.setPadding(new Insets(25));
         mainGameArea.getStyleClass().add("game-panel");
 
-        // player hand area for css
-        handLabel = new Label("YOUR HAND (Player Name)"); //only for demo
+        handLabel = new Label("YOUR HAND");
         handLabel.getStyleClass().add("game-section-title");
 
         handCards = new HBox(10);
         handCards.setAlignment(Pos.CENTER);
         handCards.setPadding(new Insets(4));
 
-// Allow horizontal scrolling when the hand becomes too wide.
         ScrollPane handScroll = new ScrollPane(handCards);
         handScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
         handScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
@@ -121,7 +109,6 @@ public class GameView {
         root.getChildren().addAll(topRow, mainGameArea, handArea);
     }
 
-
     public VBox getRoot() {
         return root;
     }
@@ -130,63 +117,106 @@ public class GameView {
         return exitButton;
     }
 
-    //    public Button getDrawButton() {
-//        return drawButton;
-//    }
     public Button getDrawCardButton() {
         return drawCardButton;
     }
 
-    //updating the game information , data for this comes from the game controller
-    public void updateGameInfo(String playerName, int aiCardCount,
-                               Card topCard, String colorText,
-                               String message) {
+    /**
+     * Registers what should happen when a player clicks a card.
+     * The controller decides whether to play it locally or send
+     * the play request to the host.
+     */
+    public void setOnCardPlayed(Consumer<Card> callback) {
+        onCardPlayed = callback == null ? card -> {} : callback;
+    }
+
+    public void updateGameInfo(
+            String playerName,
+            int aiCardCount,
+            Card topCard,
+            String colorText,
+            String message) {
+
         handLabel.setText("YOUR HAND (" + playerName + ")");
-        aiCards.setText("Cards: " + aiCardCount);
-        discardPile.setText(getCardText(topCard));
 
-        // Remove the previous card's color style if one was applied.
-        if (discardColorStyle != null) {
-            discardPile.getStyleClass().remove(discardColorStyle);
+        if (topCard != null) {
+            discardPile.setText(getCardText(topCard));
+
+            if (discardColorStyle != null) {
+                discardPile.getStyleClass().remove(discardColorStyle);
+            }
+
+            discardColorStyle = "card-" +
+                    topCard.getColor().name().toLowerCase(Locale.ROOT);
+
+            if (!discardPile.getStyleClass().contains(discardColorStyle)) {
+                discardPile.getStyleClass().add(discardColorStyle);
+            }
         }
-
-        // Remember and apply the new card's color style.
-        discardColorStyle = "card-" + topCard.getColor().name().toLowerCase(Locale.ROOT);
-        discardPile.getStyleClass().add(discardColorStyle);
 
         activeColor.setText("Active Color: " + colorText);
         actionMessage.setText(message);
     }
 
-    //displays current card in players hand
+    public void updatePlayerCardCounts(
+            List<String> playerNames,
+            List<String> handSizes) {
+
+        playerInfo.getChildren().clear();
+
+        Label heading = new Label("PLAYERS");
+        heading.getStyleClass().add("game-section-title");
+        playerInfo.getChildren().add(heading);
+
+        if (playerNames == null || handSizes == null
+                || playerNames.size() != handSizes.size()) {
+            playerInfo.getChildren().add(
+                    new Label("Player information unavailable")
+            );
+            return;
+        }
+
+        for (int i = 0; i < playerNames.size(); i++) {
+            Label playerLabel = new Label(
+                    playerNames.get(i) + ": " + handSizes.get(i) + " cards"
+            );
+
+            playerLabel.getStyleClass().add("secondary-label");
+            playerInfo.getChildren().add(playerLabel);
+        }
+    }
+
     public void showHand(List<Card> cards) {
         handCards.getChildren().clear();
         handButtons.clear();
 
+        if (cards == null) {
+            return;
+        }
+
         for (Card card : cards) {
             Button cardButton = new Button(getCardText(card));
             cardButton.setWrapText(true);
-
-            // Apply the shared card style and the card's actual color.
             cardButton.getStyleClass().add("uno-card");
-            cardButton.getStyleClass().add(
-                    "card-" + card.getColor().name().toLowerCase(Locale.ROOT)
-            );
 
-            // Keep the buttons in the same order as the cards.
+            String colorStyle = "card-" +
+                    card.getColor().name().toLowerCase(Locale.ROOT);
+
+            if (!cardButton.getStyleClass().contains(colorStyle)) {
+                cardButton.getStyleClass().add(colorStyle);
+            }
+
+            cardButton.setOnAction(event -> onCardPlayed.accept(card));
+
             handButtons.add(cardButton);
             handCards.getChildren().add(cardButton);
         }
     }
 
-
-    //returns the buttons representing the player's hand.
     public List<Button> getHandButtons() {
         return handButtons;
     }
 
-
-    //get string text on card
     private String getCardText(Card card) {
         return switch (card.getType()) {
             case ZERO -> "0";
@@ -207,15 +237,14 @@ public class GameView {
         };
     }
 
-    /**
-     * Lets the player choose the active color for a Wild card.
-     * Returns null if the player cancels.
-     */
     public Card.Color chooseWildColor() {
         Dialog<Card.Color> dialog = new Dialog<>();
         dialog.setTitle("Choose a Color");
         dialog.setHeaderText("Choose the active color.");
-        dialog.initOwner(getRoot().getScene().getWindow());
+
+        if (getRoot().getScene() != null) {
+            dialog.initOwner(getRoot().getScene().getWindow());
+        }
 
         GridPane colors = new GridPane();
         colors.setHgap(10);
@@ -229,21 +258,18 @@ public class GameView {
 
         dialog.getDialogPane().setContent(colors);
         dialog.getDialogPane().getButtonTypes().add(ButtonType.CANCEL);
-
-        // Cancel closes the dialog without choosing a color.
         dialog.setResultConverter(button -> null);
 
         return dialog.showAndWait().orElse(null);
     }
 
-    /**
-     * Creates a button that selects a Wild card's active color.
-     */
-    private Button createColorButton(Dialog<Card.Color> dialog, Card.Color color) {
+    private Button createColorButton(
+            Dialog<Card.Color> dialog,
+            Card.Color color) {
+
         Button button = new Button(color.name());
         button.setPrefSize(100, 50);
 
-        // Store the chosen color and close the dialog.
         button.setOnAction(event -> {
             dialog.setResult(color);
             dialog.close();
@@ -252,9 +278,6 @@ public class GameView {
         return button;
     }
 
-    /**
-     * enables or disables the human  gameplay controls.
-     */
     public void setPlayerControlsEnabled(boolean enabled) {
         drawCardButton.setDisable(!enabled);
 
@@ -264,7 +287,6 @@ public class GameView {
     }
 
     public void updateDrawPileCount(int remainingCards) {
-        drawPile.setText("UNO\n" + remainingCards);
+        drawPile.setText("DRAW\n" + remainingCards);
     }
-
 }

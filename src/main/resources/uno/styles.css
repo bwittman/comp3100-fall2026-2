@@ -1,12 +1,15 @@
-.root{
+
+.root {
     -fx-font-family: "Segoe UI";
     -fx-font-size: 16px;
     -fx-background-color: #FFFFFF;
 }
+
 .label {
     -fx-text-fill: #172033;
     -fx-font-type: bold;
 }
+
 .button {
     -fx-font-family: "Segoe UI";
     -fx-font-size: 16px;
@@ -19,12 +22,15 @@
     -fx-padding: 8px 20px;
     -fx-cursor: hand;
 }
+
 .button:hover {
     -fx-background-color: #C5DCFF;
 }
+
 .button:pressed {
     -fx-background-color: #AFCFFF;
 }
+
 .game-title {
     -fx-font-family: "SF Pro Display", "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
     -fx-font-size: 36px;
@@ -32,7 +38,7 @@
     -fx-text-fill: #172033;
 }
 
-/* main section titles on the game screen. */
+/* Main section titles on the game screen. */
 .game-section-title {
     -fx-font-size: 20px;
     -fx-font-weight: bold;
@@ -44,14 +50,14 @@
     -fx-text-fill: #687386;
 }
 
-/* labels for the draw and discard piles. */
+/* Labels for the draw and discard piles. */
 .pile-label {
     -fx-font-size: 14px;
     -fx-font-weight: bold;
     -fx-text-fill: #687386;
 }
 
-/* main game */
+/* Main game panel. */
 .game-panel {
     -fx-border-color: #3B4658;
     -fx-border-width: 1.5px;
@@ -59,7 +65,7 @@
     -fx-background-radius: 12px;
 }
 
-/* player hand section stuff */
+/* Player hand section. */
 .hand-panel {
     -fx-border-color: #3B4658;
     -fx-border-width: 1.5px;
@@ -67,7 +73,7 @@
     -fx-background-radius: 12px;
 }
 
-/*styling card colors */
+/* UNO card styling. */
 .button.uno-card {
     -fx-min-width: 90px;
     -fx-pref-width: 90px;
@@ -84,6 +90,7 @@
     -fx-border-width: 1.5px;
     -fx-alignment: center;
 }
+
 .button.card-red {
     -fx-background-color: #E53935;
     -fx-text-fill: white;
@@ -116,17 +123,15 @@
 .button.uno-card:pressed {
     -fx-opacity: 0.7;
 }
-/*card styling ends*/
-/* this is the draw pile stack style */
+
+/* Draw pile stack styling. */
 .label.draw-pile {
     -fx-min-width: 90px;
     -fx-pref-width: 90px;
     -fx-max-width: 90px;
-
     -fx-min-height: 125px;
     -fx-pref-height: 125px;
     -fx-max-height: 125px;
-
     -fx-background-color: #DBEAFE;
     -fx-background-radius: 9px;
     -fx-border-color: #172033;
@@ -136,6 +141,7 @@
     -fx-font-weight: bold;
     -fx-alignment: center;
 }
+
 /* Clearly display the current turn or game message. */
 .turn-label {
     -fx-font-size: 16px;
@@ -182,3 +188,88 @@
 .hand-scroll .scroll-bar:horizontal .thumb:hover {
     -fx-background-color: #64748B;
 }
+
+/* =========================================
+   Host game setup screen
+   ========================================= */
+
+/* Groups the setup fields and buttons into a centered panel. */
+.host-setup-panel {
+    -fx-spacing: 22px;
+    -fx-alignment: center;
+    -fx-padding: 30px;
+    -fx-max-width: 420px;
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #454B54;
+    -fx-border-width: 1.5px;
+    -fx-border-radius: 5px;
+}
+
+/* Host setup heading. */
+.host-setup-title {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+}
+
+/* Align labels and text fields in rows and columns. */
+.host-setup-fields {
+    -fx-hgap: 20px;
+    -fx-vgap: 18px;
+    -fx-alignment: center;
+}
+
+/* Consistent widths for the host setup text fields. */
+.host-setup-field {
+    -fx-pref-width: 200px;
+    -fx-font-size: 16px;
+}
+
+/* Place the Create and Cancel buttons side by side. */
+.host-setup-buttons {
+    -fx-spacing: 24px;
+    -fx-alignment: center;
+}
+
+/* Consistent widths for the host setup buttons. */
+.host-setup-button {
+    -fx-pref-width: 120px;
+}
+
+/* Host Game screen */
+.host-setup-title {
+    -fx-font-size: 24px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #172033;
+}
+
+.host-setup-fields {
+    -fx-hgap: 20px;
+    -fx-vgap: 20px;
+}
+
+.host-setup-field {
+    -fx-pref-width: 220px;
+    -fx-font-size: 15px;
+}
+
+.host-setup-button {
+    -fx-pref-width: 110px;
+}
+/*
+.host-close-button {
+    -fx-min-width: 36px;
+    -fx-pref-width: 36px;
+    -fx-min-height: 36px;
+    -fx-pref-height: 36px;
+    -fx-padding: 0;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+
+.host-close-button:hover {
+    -fx-background-color: #FEE2E2;
+    -fx-text-fill: #B91C1C;
+}
+*/

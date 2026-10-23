@@ -1,4 +1,3 @@
-
 package uno.controller;
 
 import java.io.EOFException;
@@ -20,8 +19,7 @@ public class HostServer {
     private final List<Socket> connections = new ArrayList<>();
     private final Object clientLock = new Object();
 
-    private final AtomicInteger nextClientId =
-            new AtomicInteger(1);
+    private final AtomicInteger nextClientId = new AtomicInteger(1);
 
     private final int maxPlayers;
     private volatile boolean running = false;
@@ -44,18 +42,21 @@ public class HostServer {
 
     public void setMessageHandler(
             BiConsumer<Integer, Object> messageHandler) {
-
         this.messageHandler = messageHandler;
     }
 
-    // Called when a connected client disconnects unexpectedly
-    // or closes its socket.
+    // Called when a connected client disconnects.
     public void setDisconnectHandler(IntConsumer disconnectHandler) {
         this.disconnectHandler = disconnectHandler;
     }
 
+    /**
+     * Starts the server and listens for incoming player connections.
+     *
+     * @param port the port on which the server listens
+     * @throws IOException if the port cannot be opened
+     */
     public synchronized void start(int port) throws IOException {
-
         if (running) {
             throw new IllegalStateException(
                     "UNO server is already running.");
@@ -68,7 +69,6 @@ public class HostServer {
         System.out.println("Maximum players: " + maxPlayers);
 
         Thread serverThread = new Thread(() -> {
-
             while (running) {
                 try {
                     Socket clientSocket = serverSocket.accept();
@@ -98,6 +98,7 @@ public class HostServer {
                             "UNO-Client-" + clientId
                     );
 
+                    clientThread.setDaemon(true); // NEW: don't keep the app alive
                     clientThread.start();
 
                 } catch (IOException e) {
@@ -107,14 +108,17 @@ public class HostServer {
                     }
                 }
             }
-
         }, "UNO-Accept-Thread");
 
+        // NEW: daemon thread, so closing the window can end the program.
+        serverThread.setDaemon(true);
         serverThread.start();
     }
 
+    /**
+     * Handles incoming messages and cleans up when a client disconnects.
+     */
     private void handleClient(int clientId, Socket clientSocket) {
-
         ClientHandler client = null;
         boolean registered = false;
 
@@ -133,7 +137,6 @@ public class HostServer {
             System.out.println("Client " + clientId + " connected.");
 
             while (running && !clientSocket.isClosed()) {
-
                 Object message = client.receive();
 
                 BiConsumer<Integer, Object> handler = messageHandler;
@@ -165,31 +168,31 @@ public class HostServer {
             }
 
         } finally {
-
             synchronized (clientLock) {
-                clients.remove(client);
+                if (client != null) {
+                    clients.remove(client);
+                }
                 connections.remove(clientSocket);
             }
 
             try {
                 clientSocket.close();
             } catch (IOException ignored) {
+                // The socket may already be closed.
             }
 
             System.out.println(
                     "Client " + clientId + " cleaned up.");
 
-            // Notify GameSession only about clients that completed
-            // registration, and not when the entire host shuts down.
+            // Notify the coordinator only for registered clients
+            // and only while the server is still running.
             if (registered && running) {
-
                 IntConsumer handler = disconnectHandler;
 
                 if (handler != null) {
                     try {
                         synchronized (this) {
-                            // Recheck: stop() may have started
-                            // while we were waiting for the lock.
+                            // The server may have stopped while waiting.
                             if (running) {
                                 handler.accept(clientId);
                             }
@@ -204,9 +207,15 @@ public class HostServer {
         }
     }
 
+    /**
+     * Sends a message to a specific connected client.
+     *
+     * @param clientId the recipient's client ID
+     * @param message the message to send
+     * @throws IOException if the client is not connected or sending fails
+     */
     public void sendToClient(int clientId, Object message)
             throws IOException {
-
         ClientHandler target = null;
 
         synchronized (clientLock) {
@@ -226,9 +235,11 @@ public class HostServer {
         target.send(message);
     }
 
+    /**
+     * Sends a message to a specific handler if it is still connected.
+     */
     public void sendToClient(
             ClientHandler client, Object message) throws IOException {
-
         synchronized (clientLock) {
             if (!clients.contains(client)) {
                 throw new IOException("Client is not connected.");
@@ -238,9 +249,11 @@ public class HostServer {
         client.send(message);
     }
 
-    // Use only for public information, never private player hands.
+    /**
+     * Broadcasts public information to all connected clients.
+     * Never use this method to send private player hands.
+     */
     public void broadcast(Object message) {
-
         List<ClientHandler> currentClients;
 
         synchronized (clientLock) {
@@ -259,14 +272,45 @@ public class HostServer {
         }
     }
 
+    /**
+     * Disconnects one client without stopping the entire server.
+     *
+     * @param clientId the ID of the client to disconnect
+     * @throws IOException if the client is not connected or cannot be closed
+     */
+    public void disconnectClient(int clientId) throws IOException {
+        ClientHandler target = null;
+
+        synchronized (clientLock) {
+            for (ClientHandler client : clients) {
+                if (client.getClientId() == clientId) {
+                    target = client;
+                    break;
+                }
+            }
+        }
+
+        if (target == null) {
+            throw new IOException(
+                    "Client " + clientId + " is not connected.");
+        }
+
+        target.close();
+    }
+
+    /**
+     * Returns the number of remote sockets currently tracked by the server.
+     */
     public int getConnectedClientCount() {
         synchronized (clientLock) {
             return connections.size();
         }
     }
 
+    /**
+     * Stops the server and closes all client connections.
+     */
     public synchronized void stop() throws IOException {
-
         if (!running) {
             return;
         }

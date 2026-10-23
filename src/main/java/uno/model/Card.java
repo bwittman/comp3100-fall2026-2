@@ -1,44 +1,43 @@
+
 package uno.model;
 
+import java.util.UUID;
+
 /**
- * This represents a Card.
- * Card will have color and type. Also game rules and player action will be handled by game engine.
- * */
+ * Represents a single UNO card.
+ * Each card has a unique ID, color, and type.
+ */
 public class Card {
-    public enum Color{
-        RED,
-        YELLOW,
-        GREEN,
-        BLUE,
-        WILD
+
+    public enum Color {
+        RED, YELLOW, GREEN, BLUE, WILD
     }
+
     public enum Type {
-        ZERO,
-        ONE,
-        TWO,
-        THREE,
-        FOUR,
-        FIVE,
-        SIX,
-        SEVEN,
-        EIGHT,
-        NINE,
-        SKIP,
-        REVERSE,
-        DRAW_TWO,
-        WILD,
-        WILD_DRAW_FOUR
+        ZERO, ONE, TWO, THREE, FOUR, FIVE,
+        SIX, SEVEN, EIGHT, NINE,
+        SKIP, REVERSE, DRAW_TWO, WILD, WILD_DRAW_FOUR
     }
+
+    private final String id;
     private final Color color;
     private final Type type;
 
     public Card(Color color, Type type) {
+        this.id = UUID.randomUUID().toString();
         this.color = color;
         this.type = type;
     }
+
+    // Returns this card's unique identifier.
+    public String getId() {
+        return id;
+    }
+
     public Color getColor() {
         return color;
     }
+
     public Type getType() {
         return type;
     }

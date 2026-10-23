@@ -1,8 +1,6 @@
-
 package uno.controller;
 
 import java.io.IOException;
-import java.io.ObjectInputFilter;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.net.Socket;
@@ -27,37 +25,20 @@ public class ClientHandler {
         input = new ObjectInputStream(
                 socket.getInputStream());
 
-        // Restrict incoming serialized objects.
-        ObjectInputFilter filter = info -> {
-
-            if (info.depth() > 10 ||
-                    info.references() > 100 ||
-                    info.streamBytes() > 65536 ||
-                    info.arrayLength() > 1000) {
-
-                return ObjectInputFilter.Status.REJECTED;
-            }
-
-            Class<?> receivedClass = info.serialClass();
-
-            if (receivedClass == null) {
-                return ObjectInputFilter.Status.UNDECIDED;
-            }
-
-            // Strings are allowed for our temporary tests.
-            if (receivedClass == String.class) {
-                return ObjectInputFilter.Status.ALLOWED;
-            }
-
-            // Do not accept unknown object types.
-            return ObjectInputFilter.Status.REJECTED;
-        };
-
-        input.setObjectInputFilter(filter);
+        // Whitelist the protocol classes see networkfliters for better explanation
+        input.setObjectInputFilter(NetworkFilters.unoProtocolFilter());
     }
 
     public int getClientId() {
         return clientId;
+    }
+    /**
+     * Returns the socket used by this client connection.
+     *
+     * @return the client's socket
+     */
+    public Socket getSocket() {
+        return socket;
     }
 
     public synchronized void send(Object message)

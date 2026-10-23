@@ -1,88 +1,99 @@
+
 package uno.model;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Collections;
 
-/**
- * Control the UNO game
- * manages player, turns, draw pile, discard pile, overall state
- * doesn't handle ui, networking, and audio
- *
- */
 public class GameEngine {
 
     private final Deck deck;
     private final List<Card> discardPile;
     private final List<Player> players;
     private final RuleValidator ruleValidator;
+
     private Card.Color currentColor;
     private int currentPlayerIndex;
-    private int turnDirection; // (-) reverse (+) normal
+    private int turnDirection;
 
     public GameEngine() {
         deck = new Deck();
         discardPile = new ArrayList<>();
         players = new ArrayList<>();
         ruleValidator = new RuleValidator();
+
         currentPlayerIndex = 0;
         currentColor = null;
         turnDirection = 1;
     }
 
-    /**
-     * Starts a new UNO round
-     */
     public void startGame() {
+        if (players.size() < 2) {
+            throw new IllegalStateException(
+                    "At least two players are required to start UNO."
+            );
+        }
+
         dealStartingHands();
         startDiscardPile();
     }
 
-    /**
-     * Adds a player to the game.
-     *
-     * @param player : the player to add
-     */
     public void addPlayer(Player player) {
+        if (player == null) {
+            throw new IllegalArgumentException(
+                    "Player cannot be null."
+            );
+        }
+
         players.add(player);
     }
 
-    //return the players currently in game
     public List<Player> getPlayers() {
         return players;
     }
 
-    /**
-     * deal seven cards to each player at the start of the game.
-     */
-    public void dealStartingHands() {
+    private void dealStartingHands() {
         for (Player player : players) {
             for (int i = 0; i < 7; i++) {
-                Card card = deck.draw();
+                Card card = drawFromDeck();
+
+                if (card == null) {
+                    throw new IllegalStateException(
+                            "The deck ran out while dealing cards."
+                    );
+                }
+
                 player.addCard(card);
             }
         }
     }
 
-    /**
-     * Places the first card into the discard pile.
-     */
-    public void startDiscardPile() {
-        Card firstCard = deck.draw();
-        while (firstCard != null && firstCard.getType().ordinal() > Card.Type.NINE.ordinal()) {
-            deck.addCards(List.of(firstCard));
-            firstCard = deck.draw();
-        }
+    private void startDiscardPile() {
+        Card firstCard = drawFromDeck();
+
         if (firstCard == null) {
-            return;
+            throw new IllegalStateException(
+                    "Could not draw the initial discard card."
+            );
         }
+
+        // Start with a number card rather than an action card.
+        while (firstCard.getType().ordinal()
+                > Card.Type.NINE.ordinal()) {
+
+            deck.addCards(List.of(firstCard));
+            firstCard = drawFromDeck();
+
+            if (firstCard == null) {
+                throw new IllegalStateException(
+                        "Could not select an initial discard card."
+                );
+            }
+        }
+
         discardPile.add(firstCard);
         currentColor = firstCard.getColor();
     }
 
-    /**
-     * Returns the card currently on top of the discard pile.
-     */
     public Card getTopDiscardCard() {
         if (discardPile.isEmpty()) {
             return null;
@@ -91,9 +102,6 @@ public class GameEngine {
         return discardPile.get(discardPile.size() - 1);
     }
 
-    /**
-     * Returns the player whose turn it currently is.
-     */
     public Player getCurrentPlayer() {
         if (players.isEmpty()) {
             return null;
@@ -102,89 +110,89 @@ public class GameEngine {
         return players.get(currentPlayerIndex);
     }
 
-    /**
-     * Draws one card for the current player.
-     *
-     * @return the card that was drawn, or null if no card is available
-     */
     public Card drawCard() {
+        Player currentPlayer = getCurrentPlayer();
 
-        Player player = getCurrentPlayer();
-
-        if (player == null) {
-            return null;
+        if (currentPlayer == null) {
+            throw new IllegalStateException(
+                    "There is no current player."
+            );
         }
 
+        Card card = drawFromDeck();
+
+        if (card == null) {
+            throw new IllegalStateException(
+                    "No cards are available to draw."
+            );
+        }
+
+        currentPlayer.addCard(card);
+        return card;
+    }
+
+    private Card drawFromDeck() {
         if (deck.size() == 0) {
             recycleDiscardPile();
         }
 
-        Card card = deck.draw();
-
-        if (card != null) {
-            player.addCard(card);
+        if (deck.size() == 0) {
+            return null;
         }
 
-        return card;
+        return deck.draw();
     }
 
-    /**
-     * Moves the turn to the next player.
-     * we dont cover skip, reverse, draw two and wild draw four yet
-     */
     public void nextTurn() {
         if (players.isEmpty()) {
             return;
         }
-        currentPlayerIndex += turnDirection;
-        if (currentPlayerIndex >= players.size()) {
-            currentPlayerIndex = 0;
-        }
 
-        if (currentPlayerIndex < 0) {
-            currentPlayerIndex = players.size() - 1;
-        }
+        currentPlayerIndex =
+                (currentPlayerIndex + turnDirection + players.size())
+                        % players.size();
     }
 
-    /**
-     * Reverses the direction of play.
-     */
     public void reverseDirection() {
-
-        turnDirection = turnDirection * -1;
+        turnDirection *= -1;
     }
+
     public boolean canPlayCard(Card card) {
-        Player player = getCurrentPlayer();
+        Player currentPlayer = getCurrentPlayer();
         Card topCard = getTopDiscardCard();
 
-        if (card == null || player == null || topCard == null) {
-            return false;
-        }
-
-        if (!player.getHand().contains(card)) {
+        if (card == null
+                || currentPlayer == null
+                || topCard == null
+                || !currentPlayer.getHand().contains(card)) {
             return false;
         }
 
         if (card.getType() == Card.Type.WILD_DRAW_FOUR) {
-            return ruleValidator.canPlayWildDrawFour(player, currentColor);
+            return ruleValidator.canPlayWildDrawFour(
+                    currentPlayer,
+                    currentColor
+            );
         }
 
-        return ruleValidator.canPlay(card, topCard, currentColor);
+        return ruleValidator.canPlay(
+                card,
+                topCard,
+                currentColor
+        );
     }
 
-    /**
-     * Attempts to play a card from the current player's hand.
-     *
-     * @param card the card the player wants to play
-     * @return true if the card was successfully played
-     */
     public boolean playCard(Card card) {
         if (!canPlayCard(card)) {
             return false;
         }
 
-        Player player = getCurrentPlayer();
-        player.removeCard(card);
+        Player currentPlayer = getCurrentPlayer();
+
+        if (!currentPlayer.getHand().remove(card)) {
+            return false;
+        }
+
         discardPile.add(card);
 
         if (card.getColor() != Card.Color.WILD) {
@@ -196,88 +204,72 @@ public class GameEngine {
 
     public void skipNextPlayer() {
         nextTurn();
+        nextTurn();
     }
 
-    /**
-     * Makes the next player draw two cards.
-     */
     public void drawTwoCards() {
-        //nextTurn();
-        drawCard();
-        drawCard();
+        drawPenaltyCards(2);
     }
 
-    /**
-     * Makes the next player draw four cards.
-     */
     public void drawFourCards() {
-        //nextTurn();
-        drawCard();
-        drawCard();
-        drawCard();
-        drawCard();
+        drawPenaltyCards(4);
     }
 
-    /**
-     * Sets the active color after a Wild card is played.
-     *
-     * @param color the color chosen by the player
-     */
-    public void chooseColor(Card.Color color) {
+    private void drawPenaltyCards(int count) {
+        for (int i = 0; i < count; i++) {
+            Card card = drawFromDeck();
 
-        if (color == null) {
-            return;
+            if (card == null) {
+                break;
+            }
+
+            Player currentPlayer = getCurrentPlayer();
+
+            if (currentPlayer != null) {
+                currentPlayer.addCard(card);
+            }
         }
+    }
 
-        if (color == Card.Color.WILD) {
-            return;
+    public void chooseColor(Card.Color color) {
+        if (color == null || color == Card.Color.WILD) {
+            throw new IllegalArgumentException(
+                    "Choose a valid color for the wild card."
+            );
         }
 
         currentColor = color;
     }
 
-    /**
-     * Returns the color currently active for rule checking.
-     */
     public Card.Color getCurrentColor() {
         return currentColor;
     }
 
-    /**
-     * Rebuilds the draw pile from the discard pile when
-     * the draw pile runs out of cards.
-     */
     private void recycleDiscardPile() {
-
         if (discardPile.size() <= 1) {
             return;
         }
 
-        Card topCard = discardPile.remove(discardPile.size() - 1);
+        Card topCard = getTopDiscardCard();
 
-        deck.addCards(discardPile);
+        List<Card> recycledCards = new ArrayList<>(
+                discardPile.subList(0, discardPile.size() - 1)
+        );
+
         discardPile.clear();
         discardPile.add(topCard);
+
+        deck.addCards(recycledCards);
     }
 
-    /**
-     * Applies the special effect of a card after it has been played.
-     *
-     * @param card the card that was played
-     */
     public void applyCardEffect(Card card) {
         if (card == null) {
             return;
         }
 
         switch (card.getType()) {
-            case REVERSE -> {
-                reverseDirection();
-                if (players.size() == 2) {
-                    skipNextPlayer();
-                }
-            }
-            case SKIP -> skipNextPlayer();
+            case REVERSE -> reverseDirection();
+            case SKIP -> nextTurn();
             case DRAW_TWO -> {
                 nextTurn();
                 drawTwoCards();
@@ -287,42 +279,65 @@ public class GameEngine {
                 drawFourCards();
             }
             default -> {
-                // Number cards and regular Wild cards have no extra effect here.
+                // Number cards and regular Wild cards have no turn effect.
             }
         }
     }
 
     public void completeTurn(Card card) {
-        if (card == null) {
+        if (card == null || players.isEmpty()) {
             return;
         }
-        applyCardEffect(card);
-        nextTurn();
+
+        switch (card.getType()) {
+            case REVERSE -> {
+                reverseDirection();
+
+                if (players.size() == 2) {
+                    // In a two-player game, Reverse acts like Skip.
+                    nextTurn();
+                    nextTurn();
+                } else {
+                    nextTurn();
+                }
+            }
+
+            case SKIP -> {
+                nextTurn();
+                nextTurn();
+            }
+
+            case DRAW_TWO -> {
+                nextTurn();
+                drawTwoCards();
+                nextTurn();
+            }
+
+            case WILD_DRAW_FOUR -> {
+                nextTurn();
+                drawFourCards();
+                nextTurn();
+            }
+
+            default -> nextTurn();
+        }
     }
 
-    /**
-     * Checks whether a player has won the current round.
-     *
-     * @return the winning player, or null if nobody has won
-     */
     public Player getWinner() {
         for (Player player : players) {
             if (player.getHandSize() == 0) {
                 return player;
             }
         }
+
         return null;
     }
 
-    //return deck size from draw pile
     public int getDeckSize() {
         return deck.size();
     }
 
-    //return discard pile ize
     public int getDiscardPileSize() {
         return discardPile.size();
     }
-
-
 }
