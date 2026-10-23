@@ -45,7 +45,11 @@ public class ClientHandler {
             }
 
             // Strings are allowed for our temporary tests.
-            if (receivedClass == String.class) {
+            if (receivedClass == String.class
+                    || receivedClass == PlayerAction.class
+                    || receivedClass == ActionType.class
+                    || receivedClass == uno.model.Card.Color.class
+                    || receivedClass == Enum.class) {
                 return ObjectInputFilter.Status.ALLOWED;
             }
 
