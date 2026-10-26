@@ -47,7 +47,6 @@ public class HostGameController {
      */
     private void createGame() {
         String playerName = view.getPlayerNameField().getText().trim();
-        String portText = view.getPortField().getText().trim();
         String maxPlayersText = view.getMaxPlayersField().getText().trim();
 
         if (playerName.isEmpty()) {
@@ -55,20 +54,13 @@ public class HostGameController {
             return;
         }
 
-        int port;
         int maxPlayers;
 
         // Convert the text inputs to numbers and handle invalid values.
         try {
-            port = Integer.parseInt(portText);
             maxPlayers = Integer.parseInt(maxPlayersText);
         } catch (NumberFormatException exception) {
-            showError("Port and Max Players must be whole numbers.");
-            return;
-        }
-
-        if (port < 1 || port > 65535) {
-            showError("Port must be between 1 and 65535.");
+            showError("Max Players must be whole numbers.");
             return;
         }
 
@@ -81,7 +73,7 @@ public class HostGameController {
 
         try {
             // Start listening for incoming player connections.
-            hostServer.start(port);
+            hostServer.start(NetworkConfig.STANDARD_PORT);
 
             // The host occupies the first slot in the lobby.
             lobbyManager = new LobbyManager(maxPlayers, playerName);
@@ -100,7 +92,7 @@ public class HostGameController {
                 hostIP = "Unknown";
             }
 
-            LobbyView lobbyView = new LobbyView(playerName, maxPlayers, port, hostIP);
+            LobbyView lobbyView = new LobbyView(playerName, maxPlayers, NetworkConfig.STANDARD_PORT, hostIP);
 
             // Keep a reference to the controller so the coordinator
             // can request UI refreshes when players join or disconnect.

@@ -18,7 +18,6 @@ public class HostGameView {
 
     private final VBox root;
     private final TextField playerNameField;
-    private final TextField portField;
     private final TextField maxPlayersField;
     private final Button createButton;
     private final Button cancelButton;
@@ -40,15 +39,11 @@ public class HostGameView {
         fields.getStyleClass().add("host-setup-fields");
 
         Label playerNameLabel = new Label("Player Name:");
-        Label portLabel = new Label("Port:");
         Label maxPlayersLabel = new Label("Max Players:");
 
         playerNameField = new TextField();
         playerNameField.setPromptText("Enter your name");
         playerNameField.getStyleClass().add("host-setup-field");
-
-        portField = new TextField("5000");
-        portField.getStyleClass().add("host-setup-field");
 
         // The total includes the host, other players, and AI players.
         maxPlayersField = new TextField("6");
@@ -56,10 +51,8 @@ public class HostGameView {
 
         fields.add(playerNameLabel, 0, 0);
         fields.add(playerNameField, 1, 0);
-        fields.add(portLabel, 0, 1);
-        fields.add(portField, 1, 1);
-        fields.add(maxPlayersLabel, 0, 2);
-        fields.add(maxPlayersField, 1, 2);
+        fields.add(maxPlayersLabel, 0, 1);
+        fields.add(maxPlayersField, 1, 1);
 
         createButton = new Button("Create");
         createButton.getStyleClass().add("host-setup-button");
@@ -80,10 +73,6 @@ public class HostGameView {
 
     public TextField getPlayerNameField() {
         return playerNameField;
-    }
-
-    public TextField getPortField() {
-        return portField;
     }
 
     public TextField getMaxPlayersField() {

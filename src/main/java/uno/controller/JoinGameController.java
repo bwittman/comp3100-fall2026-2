@@ -26,25 +26,10 @@ public class JoinGameController {
     private void connect() {
         String name = view.getNameField().getText().trim();
         String host = view.getIpField().getText().trim();
-        String portText = view.getPortField().getText().trim();
 
-        if (name.isEmpty() || host.isEmpty() || portText.isEmpty()) {
+        if (name.isEmpty() || host.isEmpty()) {
             view.getStatusLabel().setText(
-                    "Enter your name, host IP, and port.");
-            return;
-        }
-
-        final int port;
-
-        try {
-            port = Integer.parseInt(portText);
-
-            if (port < 1 || port > 65535) {
-                throw new NumberFormatException();
-            }
-        } catch (NumberFormatException exception) {
-            view.getStatusLabel().setText(
-                    "Enter a valid port from 1 to 65535.");
+                    "Enter your name and host IP address.");
             return;
         }
 
@@ -55,7 +40,7 @@ public class JoinGameController {
             ClientConnection connection = null;
 
             try {
-                connection = new ClientConnection(host, port);
+                connection = new ClientConnection(host, NetworkConfig.STANDARD_PORT);
 
                 connection.send(new NetworkMessage(
                         NetworkMessage.Type.JOIN_REQUEST,

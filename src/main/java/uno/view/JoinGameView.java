@@ -12,7 +12,6 @@ public class JoinGameView {
     private final VBox root;
     private final TextField nameField;
     private final TextField ipField;
-    private final TextField portField;
     private final Button connectButton;
     private final Button backButton;
     private final Label statusLabel;
@@ -31,9 +30,6 @@ public class JoinGameView {
         ipField = new TextField();
         ipField.setPromptText("Host IP address");
 
-        portField = new TextField("5000");
-        portField.setPromptText("Port");
-
         connectButton = new Button("Connect");
         backButton = new Button("Back");
 
@@ -46,8 +42,6 @@ public class JoinGameView {
                 nameField,
                 new Label("Host IP Address"),
                 ipField,
-                new Label("Port"),
-                portField,
                 connectButton,
                 backButton,
                 statusLabel
@@ -64,10 +58,6 @@ public class JoinGameView {
 
     public TextField getIpField() {
         return ipField;
-    }
-
-    public TextField getPortField() {
-        return portField;
     }
 
     public Button getConnectButton() {
