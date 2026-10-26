@@ -28,77 +28,74 @@ public class JoinGameController {
         String host = view.getIpField().getText().trim();
 
         if (name.isEmpty() || host.isEmpty()) {
-            view.getStatusLabel().setText(
-                    "Enter your name and host IP address.");
-            return;
-        }
+            view.getStatusLabel().setText("Enter your name and host IP address.");
+        } else {
+            view.getConnectButton().setDisable(true);
+            view.getStatusLabel().setText("Connecting to host...");
 
-        view.getConnectButton().setDisable(true);
-        view.getStatusLabel().setText("Connecting to host...");
+            Thread connectThread = new Thread(() -> {
+                ClientConnection connection = null;
 
-        Thread connectThread = new Thread(() -> {
-            ClientConnection connection = null;
+                try {
+                    connection = new ClientConnection(host, NetworkConfig.STANDARD_PORT);
 
-            try {
-                connection = new ClientConnection(host, NetworkConfig.STANDARD_PORT);
+                    // Send the new PlayerAction DTO instead of NetworkMessage
+                    connection.send(PlayerAction.joinLobby(name));
 
-                connection.send(new NetworkMessage(
-                        NetworkMessage.Type.JOIN_REQUEST,
-                        name,
-                        null));
+                    Object responseObj = connection.receive();
 
-                NetworkMessage response = connection.receive();
+                    if (responseObj instanceof NetworkResponse) {
+                        NetworkResponse response = (NetworkResponse) responseObj;
 
-                if (response.getType()
-                        == NetworkMessage.Type.JOIN_REJECTED) {
-                    String reason = response.getDetails();
-                    connection.close();
+                        if (response.getType() == NetworkResponse.ResponseType.JOIN_REJECTED) {
+                            String reason = response.getMessage();
+                            connection.close();
+
+                            Platform.runLater(() -> {
+                                if (reason == null) {
+                                    view.getStatusLabel().setText("The host rejected your request.");
+                                } else {
+                                    view.getStatusLabel().setText(reason);
+                                }
+                                view.getConnectButton().setDisable(false);
+                            });
+                        } else if (response.getType() == NetworkResponse.ResponseType.JOIN_ACCEPTED) {
+                            ClientConnection acceptedConnection = connection;
+
+                            Platform.runLater(() -> {
+                                ClientLobbyView lobbyView = new ClientLobbyView();
+
+                                new ClientLobbyController(
+                                        lobbyView, stage, acceptedConnection);
+
+                                stage.getScene().setRoot(lobbyView.getRoot());
+                            });
+                        } else {
+                            throw new IOException("Unexpected response from the host.");
+                        }
+                    } else {
+                        throw new IOException("Invalid message type received during join.");
+                    }
+
+                } catch (IOException | ClassNotFoundException exception) {
+                    if (connection != null) {
+                        try {
+                            connection.close();
+                        } catch (IOException ignored) {
+                        }
+                    }
 
                     Platform.runLater(() -> {
                         view.getStatusLabel().setText(
-                                reason == null
-                                        ? "The host rejected your request."
-                                        : reason);
+                                "Connection failed: " + exception.getMessage());
                         view.getConnectButton().setDisable(false);
                     });
-                    return;
                 }
+            }, "UNO-Connect-Thread");
 
-                if (response.getType()
-                        != NetworkMessage.Type.JOIN_ACCEPTED) {
-                    throw new IOException(
-                            "Unexpected response from the host.");
-                }
-
-                ClientConnection acceptedConnection = connection;
-
-                Platform.runLater(() -> {
-                    ClientLobbyView lobbyView = new ClientLobbyView();
-
-                    new ClientLobbyController(
-                            lobbyView, stage, acceptedConnection);
-
-                    stage.getScene().setRoot(lobbyView.getRoot());
-                });
-
-            } catch (IOException | ClassNotFoundException exception) {
-                if (connection != null) {
-                    try {
-                        connection.close();
-                    } catch (IOException ignored) {
-                    }
-                }
-
-                Platform.runLater(() -> {
-                    view.getStatusLabel().setText(
-                            "Connection failed: " + exception.getMessage());
-                    view.getConnectButton().setDisable(false);
-                });
-            }
-        }, "UNO-Connect-Thread");
-
-        connectThread.setDaemon(true);
-        connectThread.start();
+            connectThread.setDaemon(true);
+            connectThread.start();
+        }
     }
 
     private void goBack() {

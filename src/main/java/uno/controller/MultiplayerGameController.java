@@ -137,62 +137,35 @@ public class MultiplayerGameController {
     }
 
     /** Runs on the JavaFX thread. */
-    private void processClientMessage(
-            int clientId,
-            Object rawMessage) {
-
+   private void processClientMessage(int clientId, Object rawMessage) {
         if (gameFinished) {
             sendError(clientId, "The game has already ended.");
-            return;
-        }
+        } else {
+            if (rawMessage instanceof PlayerAction) {
+                PlayerAction action = (PlayerAction) rawMessage;
+                String playerId = "client-" + clientId;
+                Player player = playersById.get(playerId);
 
-        if (!(rawMessage instanceof NetworkMessage message)) {
-            sendError(clientId, "Invalid game message.");
-            return;
-        }
-
-        String playerId = "client-" + clientId;
-        Player player = playersById.get(playerId);
-
-        if (player == null) {
-            sendError(clientId, "You are not a player in this game.");
-            return;
-        }
-
-        if (gameEngine.getCurrentPlayer() != player) {
-            sendError(clientId, "It is not your turn.");
-            return;
-        }
-
-        try {
-            switch (message.getType()) {
-                case PLAY_CARD ->
-                        playCard(
-                                player,
-                                message.getCardId(),
-                                message.getChosenColor()
-                        );
-
-                case DRAW_CARD -> drawForCurrentPlayer();
-
-                case CHOOSE_COLOR ->
-                        chooseColorForClient(
-                                player,
-                                message.getChosenColor()
-                        );
-
-                default -> sendError(
-                        clientId,
-                        "Unsupported gameplay request."
-                );
+                if (player == null) {
+                    sendError(clientId, "You are not a player in this game.");
+                } else {
+                    if (gameEngine.getCurrentPlayer() != player) {
+                        sendError(clientId, "It is not your turn.");
+                    } else {
+                        if (action.getType() == ActionType.PLAY_CARD) {
+                            playCard(player, action.getCardId(), action.getChosenColor());
+                        } else {
+                            if (action.getType() == ActionType.DRAW_CARD) {
+                                drawForCurrentPlayer();
+                            } else {
+                                sendError(clientId, "Unsupported gameplay request.");
+                            }
+                        }
+                    }
+                }
+            } else {
+                sendError(clientId, "Invalid game message.");
             }
-        } catch (RuntimeException exception) {
-            sendError(
-                    clientId,
-                    exception.getMessage() == null
-                            ? "That action could not be completed."
-                            : exception.getMessage()
-            );
         }
     }
 
@@ -464,131 +437,102 @@ public class MultiplayerGameController {
         Card top = gameEngine.getTopDiscardCard();
         Player current = gameEngine.getCurrentPlayer();
 
-        if (top == null || gameEngine.getCurrentColor() == null) {
-            return;
-        }
+        if (top != null) {
+            if (gameEngine.getCurrentColor() != null) {
+                List<String> ids = new ArrayList<>();
+                List<String> names = new ArrayList<>();
+                List<String> handSizes = new ArrayList<>();
 
-        List<String> ids = new ArrayList<>();
-        List<String> names = new ArrayList<>();
-        List<String> handSizes = new ArrayList<>();
+                for (Player player : players) {
+                    ids.add(player.getId());
+                    names.add(player.getName());
+                    handSizes.add(Integer.toString(player.getHandSize()));
+                }
 
-        for (Player player : players) {
-            ids.add(player.getId());
-            names.add(player.getName());
-            handSizes.add(Integer.toString(player.getHandSize()));
-        }
+                for (Player player : players) {
+                    if (player.getId().startsWith("client-")) {
+                        if (!botIds.contains(player.getId())) {
+                            int clientId = -1;
+                            boolean parsed = false;
 
-        for (Player player : players) {
-            // Only connected human clients receive their own hand.
-            if (!player.getId().startsWith("client-")
-                    || botIds.contains(player.getId())) {
-                continue;
-            }
+                            try {
+                                clientId = Integer.parseInt(player.getId().substring("client-".length()));
+                                parsed = true;
+                            } catch (NumberFormatException exception) {
+                                parsed = false;
+                            }
 
-            int clientId;
+                            if (parsed) {
+                                List<String> cardIds = new ArrayList<>();
+                                List<String> colors = new ArrayList<>();
+                                List<String> types = new ArrayList<>();
 
-            try {
-                clientId = Integer.parseInt(
-                        player.getId().substring("client-".length())
-                );
-            } catch (NumberFormatException exception) {
-                continue;
-            }
+                                for (Card card : player.getHand()) {
+                                    cardIds.add(card.getId());
+                                    colors.add(card.getColor().name());
+                                    types.add(card.getType().name());
+                                }
 
-            List<String> cardIds = new ArrayList<>();
-            List<String> colors = new ArrayList<>();
-            List<String> types = new ArrayList<>();
+                                GameStateMessage state = new GameStateMessage(
+                                        player.getId(), player.getName(),
+                                        top.getId(),
+                                        top.getColor().name(),
+                                        top.getType().name(),
+                                        gameEngine.getCurrentColor().name(),
+                                        players.indexOf(current),
+                                        ids,
+                                        handSizes,
+                                        gameFinished,
+                                        null,
+                                        cardIds,
+                                        colors,
+                                        types
+                                );
 
-            for (Card card : player.getHand()) {
-                cardIds.add(card.getId());
-                colors.add(card.getColor().name());
-                types.add(card.getType().name());
-            }
-
-            NetworkMessage state = new NetworkMessage(
-                    NetworkMessage.Type.GAME_STATE_UPDATE,
-                    player.getName(),
-                    "Game state updated.",
-                    names,
-                    player.getId(),
-                    null,
-                    null,
-                    cardIds,
-                    colors,
-                    types,
-                    top.getId(),
-                    top.getColor().name(),
-                    top.getType().name(),
-                    gameEngine.getCurrentColor().name(),
-                    players.indexOf(current),
-                    ids,
-                    handSizes,
-                    gameFinished,
-                    null
-            );
-
-            try {
-                hostServer.sendToClient(clientId, state);
-            } catch (IOException exception) {
-                System.err.println(
-                        "Could not send game state to client "
-                                + clientId + ": "
-                                + exception.getMessage()
-                );
+                                try {
+                                    hostServer.sendToClient(clientId, state);
+                                } catch (IOException exception) {
+                                    System.err.println("Could not send game state to client " + clientId + ": " + exception.getMessage());
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }
 
     private void finishGame(Player winner) {
-        if (gameFinished) {
-            return;
+        if (!gameFinished) {
+            gameFinished = true;
+            botDelay.stop();
+
+            NetworkResponse message = new NetworkResponse(
+                    NetworkResponse.ResponseType.GAME_OVER,
+                    winner.getName() + " wins!",
+                    winner.getId(),
+                    new ArrayList<>()
+            );
+
+            hostServer.broadcast(message);
+            refreshHostView();
+
+            showMessage("Game Over", winner.getName() + " wins!");
         }
-
-        gameFinished = true;
-        botDelay.stop();
-
-        NetworkMessage message = new NetworkMessage(
-                NetworkMessage.Type.GAME_OVER,
-                winner.getName(),
-                winner.getName() + " wins!",
-                new ArrayList<>(),
-                winner.getId(),
-                null,
-                null,
-                new ArrayList<>(),
-                new ArrayList<>(),
-                new ArrayList<>(),
-                null,
-                null,
-                null,
-                gameEngine.getCurrentColor().name(),
-                -1,
-                new ArrayList<>(),
-                new ArrayList<>(),
-                true,
-                winner.getId()
-        );
-
-        hostServer.broadcast(message);
-        refreshHostView();
-
-        showMessage("Game Over", winner.getName() + " wins!");
     }
-
     private void sendError(int clientId, String details) {
         try {
             hostServer.sendToClient(
                     clientId,
-                    new NetworkMessage(
-                            NetworkMessage.Type.ERROR,
+                    new NetworkResponse(
+                            NetworkResponse.ResponseType.ERROR,
+                            details,
                             null,
-                            details
+                            null
                     )
             );
         } catch (IOException exception) {
-            System.err.println(
-                    "Could not send error: " + exception.getMessage()
-            );
+            System.err.println("Could not send error: " + exception.getMessage());
         }
     }
 

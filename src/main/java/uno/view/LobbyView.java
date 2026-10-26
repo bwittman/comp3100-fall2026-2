@@ -45,8 +45,7 @@ public class LobbyView {
 
         // Top bar: lobby name and connection details.
         hostInfoLabel = new Label(
-                "Lobby     |     Host IP: " + hostIP
-                        + "     |     Port: " + port);
+                "Lobby     |     Host IP: " + hostIP);
 
         hostInfoLabel.setMaxWidth(Double.MAX_VALUE);
         hostInfoLabel.setAlignment(Pos.CENTER);

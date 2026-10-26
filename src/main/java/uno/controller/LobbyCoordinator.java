@@ -48,17 +48,16 @@ public class LobbyCoordinator {
      * @param message the message received from the client
      */
     private synchronized void handleMessage(int clientId, Object message) {
-        if (!(message instanceof NetworkMessage networkMessage)) {
-            sendError(clientId, "Invalid message.");
-            return;
-        }
+        if (message instanceof PlayerAction) {
+            PlayerAction action = (PlayerAction) message;
 
-        switch (networkMessage.getType()) {
-            case JOIN_REQUEST ->
-                    handleJoinRequest(clientId, networkMessage);
-
-            default ->
-                    sendError(clientId, "Unsupported lobby message.");
+            if (action.getType() == ActionType.JOIN_LOBBY) {
+                handleJoinRequest(clientId, action);
+            } else {
+                sendError(clientId, "Unsupported lobby action.");
+            }
+        } else {
+            sendError(clientId, "Invalid message format.");
         }
     }
 
@@ -68,54 +67,43 @@ public class LobbyCoordinator {
      * @param clientId the ID of the requesting client
      * @param request the player's join request
      */
-    private synchronized void handleJoinRequest(
-            int clientId,
-            NetworkMessage request) {
-
+    private synchronized void handleJoinRequest(int clientId, PlayerAction request) {
         if (gameStarted) {
             sendJoinRejected(clientId, "The game has already started.");
-            return;
+        } else {
+            String name = request.getPlayerName();
+
+            if (name == null || name.trim().isEmpty()) {
+                sendJoinRejected(clientId, "Please enter a valid player name.");
+            } else {
+                if (lobbyManager.isFull()) {
+                    sendJoinRejected(clientId, "The lobby is full.");
+                } else {
+                    boolean added = lobbyManager.addHuman(name, clientId);
+
+                    if (!added) {
+                        sendJoinRejected(clientId, "That name is already in use or the lobby is full.");
+                    } else {
+                        try {
+                            hostServer.sendToClient(
+                                    clientId,
+                                    new NetworkResponse(
+                                            NetworkResponse.ResponseType.JOIN_ACCEPTED,
+                                            "You joined the lobby.",
+                                            null,
+                                            null
+                                    )
+                            );
+                        } catch (IOException exception) {
+                            lobbyManager.removeHuman(clientId);
+                            System.out.println("Could not confirm join for client " + clientId + ": " + exception.getMessage());
+                        }
+
+                        broadcastLobbyUpdate();
+                    }
+                }
+            }
         }
-
-        String name = request.getPlayerName();
-
-        if (name == null || name.trim().isEmpty()) {
-            sendJoinRejected(clientId, "Please enter a valid player name.");
-            return;
-        }
-
-        if (lobbyManager.isFull()) {
-            sendJoinRejected(clientId, "The lobby is full.");
-            return;
-        }
-
-        boolean added = lobbyManager.addHuman(name, clientId);
-
-        if (!added) {
-            sendJoinRejected(
-                    clientId,
-                    "That name is already in use or the lobby is full.");
-            return;
-        }
-
-        try {
-            hostServer.sendToClient(
-                    clientId,
-                    new NetworkMessage(
-                            NetworkMessage.Type.JOIN_ACCEPTED,
-                            name.trim(),
-                            "You joined the lobby."
-                    )
-            );
-        } catch (IOException exception) {
-            lobbyManager.removeHuman(clientId);
-            System.out.println(
-                    "Could not confirm join for client "
-                            + clientId + ": " + exception.getMessage());
-            return;
-        }
-
-        broadcastLobbyUpdate();
     }
 
     /**
@@ -132,21 +120,21 @@ public class LobbyCoordinator {
     /**
      * Sends the current participant names and available capacity to clients.
      */
-    public synchronized void broadcastLobbyUpdate() {
+   public synchronized void broadcastLobbyUpdate() {
         List<String> names = lobbyManager.getPlayers()
                 .stream()
                 .map(LobbyPlayer::getName)
                 .collect(Collectors.toList());
 
-        NetworkMessage update = new NetworkMessage(
-                NetworkMessage.Type.LOBBY_UPDATE,
-                null,
+        NetworkResponse update = new NetworkResponse(
+                NetworkResponse.ResponseType.LOBBY_UPDATE,
                 lobbyManager.getAvailableSlots() + " slots available",
+                null,
                 names
         );
 
         hostServer.broadcast(update);
-        // Refresh the host's UI on the JavaFX Application Thread.
+
         if (lobbyController != null) {
             lobbyController.refreshLobbyFromNetwork();
         }
@@ -158,11 +146,12 @@ public class LobbyCoordinator {
      * @param clientId the ID of the client to notify
      * @param reason the reason the request was rejected
      */
-    private void sendJoinRejected(int clientId, String reason) {
-        sendMessage(clientId, new NetworkMessage(
-                NetworkMessage.Type.JOIN_REJECTED,
+   private void sendJoinRejected(int clientId, String reason) {
+        sendMessage(clientId, new NetworkResponse(
+                NetworkResponse.ResponseType.JOIN_REJECTED,
+                reason,
                 null,
-                reason
+                null
         ));
     }
 
@@ -173,10 +162,11 @@ public class LobbyCoordinator {
      * @param reason the error description
      */
     private void sendError(int clientId, String reason) {
-        sendMessage(clientId, new NetworkMessage(
-                NetworkMessage.Type.ERROR,
+        sendMessage(clientId, new NetworkResponse(
+                NetworkResponse.ResponseType.ERROR,
+                reason,
                 null,
-                reason
+                null
         ));
     }
 
@@ -186,13 +176,11 @@ public class LobbyCoordinator {
      * @param clientId the ID of the receiving client
      * @param message the message to send
      */
-    private void sendMessage(int clientId, NetworkMessage message) {
+    private void sendMessage(int clientId, NetworkResponse message) {
         try {
             hostServer.sendToClient(clientId, message);
         } catch (IOException exception) {
-            System.out.println(
-                    "Could not send message to client "
-                            + clientId + ": " + exception.getMessage());
+            System.out.println("Could not send message to client " + clientId + ": " + exception.getMessage());
         }
     }
 
@@ -205,22 +193,20 @@ public class LobbyCoordinator {
     public synchronized void markGameStarted() {
         if (gameStarted) {
             throw new IllegalStateException("The game has already started.");
+        } else {
+            if (!lobbyManager.canStart()) {
+                throw new IllegalStateException("At least two players are required to start the game.");
+            } else {
+                gameStarted = true;
+
+                hostServer.broadcast(new NetworkResponse(
+                        NetworkResponse.ResponseType.START_GAME,
+                        "The host has started the game.",
+                        null,
+                        null
+                ));
+            }
         }
-
-        if (!lobbyManager.canStart()) {
-            throw new IllegalStateException(
-                    "At least two players are required to start the game.");
-        }
-
-        // Prevent additional players from joining the lobby.
-        gameStarted = true;
-
-        // Tell every connected client to transition to the game screen.
-        hostServer.broadcast(new NetworkMessage(
-                NetworkMessage.Type.START_GAME,
-                null,
-                "The host has started the game."
-        ));
     }
 
     /**

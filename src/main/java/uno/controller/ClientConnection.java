@@ -34,22 +34,22 @@ public class ClientConnection implements AutoCloseable {
         }
     }
 
-    public synchronized void send(NetworkMessage message)
+    public synchronized void send(Object message)
             throws IOException {
         output.reset();
         output.writeObject(message);
         output.flush();
     }
 
-    public NetworkMessage receive()
+    public Object receive()
             throws IOException, ClassNotFoundException {
         Object message = input.readObject();
 
-        if (!(message instanceof NetworkMessage)) {
+        if (message == null) {
             throw new IOException("Received an invalid server message.");
         }
 
-        return (NetworkMessage) message;
+        return message;
     }
 
     @Override

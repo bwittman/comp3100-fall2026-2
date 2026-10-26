@@ -44,7 +44,7 @@ public class ClientLobbyController {
     private void listenForMessages() {
         try {
             while (active) {
-                NetworkMessage message = connection.receive();
+                Object message = connection.receive();
                 Platform.runLater(() -> handleMessage(message));
             }
         } catch (IOException | ClassNotFoundException exception) {
@@ -57,288 +57,201 @@ public class ClientLobbyController {
         }
     }
 
-    private void handleMessage(NetworkMessage message) {
-        if (!active) {
-            return;
-        }
+    private void handleMessage(Object message) {
+        if (active) {
+            if (message instanceof NetworkResponse) {
+                NetworkResponse response = (NetworkResponse) message;
 
-        switch (message.getType()) {
-            case START_GAME -> handleGameStart();
-            case LOBBY_UPDATE -> updateLobby(message);
-            case GAME_STATE_UPDATE -> handleGameStateUpdate(message);
-
-            case GAME_OVER -> showMessage(
-                    "Game Over",
-                    message.getDetails() == null
-                            ? "The game has ended."
-                            : message.getDetails()
-            );
-
-            case ERROR, JOIN_REJECTED ->
-                    showError(message.getDetails());
-
-            default -> System.out.println(
-                    "Received an unhandled message: " + message.getType()
-            );
+                if (response.getType() == NetworkResponse.ResponseType.START_GAME) {
+                    handleGameStart();
+                } else if (response.getType() == NetworkResponse.ResponseType.LOBBY_UPDATE) {
+                    updateLobby(response);
+                } else if (response.getType() == NetworkResponse.ResponseType.GAME_OVER) {
+                    if (response.getMessage() == null) {
+                        showMessage("Game Over", "The game has ended.");
+                    } else {
+                        showMessage("Game Over", response.getMessage());
+                    }
+                } else if (response.getType() == NetworkResponse.ResponseType.ERROR ||
+                        response.getType() == NetworkResponse.ResponseType.JOIN_REJECTED) {
+                    showError(response.getMessage());
+                } else {
+                    System.out.println("Received an unhandled response type: " + response.getType());
+                }
+            } else if (message instanceof GameStateMessage) {
+                handleGameStateUpdate((GameStateMessage) message);
+            } else {
+                System.out.println("Received an unknown message format.");
+            }
         }
     }
 
-    private void updateLobby(NetworkMessage message) {
+    private void updateLobby(NetworkResponse message) {
         view.getPlayerList().getChildren().clear();
-
-        List<String> playerNames = message.getPlayerNames();
+        List<String> playerNames = message.getLobbyPlayers();
 
         if (playerNames != null) {
             int playerNumber = 1;
-
             for (String playerName : playerNames) {
-                Label playerLabel = new Label(
-                        "Player " + playerNumber + ": " + playerName
-                );
-
+                Label playerLabel = new Label("Player " + playerNumber + ": " + playerName);
                 view.getPlayerList().getChildren().add(playerLabel);
                 playerNumber++;
             }
         }
 
-        view.getStatusLabel().setText(
-                message.getDetails() == null
-                        ? "Connected to host."
-                        : message.getDetails()
-        );
+        if (message.getMessage() == null) {
+            view.getStatusLabel().setText("Connected to host.");
+        } else {
+            view.getStatusLabel().setText(message.getMessage());
+        }
     }
 
     private void handleGameStart() {
-        if (!active) {
-            return;
+        if (active) {
+            if (gameView == null) {
+                gameView = new GameView();
+
+                gameView.updateGameInfo(
+                        "Player", 0,
+                        new Card(Card.Color.RED, Card.Type.ZERO),
+                        "RED", "Waiting for game state from host..."
+                );
+
+                gameView.showHand(Collections.emptyList());
+                gameView.updatePlayerCardCounts(Collections.emptyList(), Collections.emptyList());
+                gameView.setPlayerControlsEnabled(false);
+
+                gameView.setOnCardPlayed(this::requestPlayCard);
+                gameView.getDrawCardButton().setOnAction(event -> requestDrawCard());
+                gameView.getExitButton().setOnAction(event -> returnToMenu());
+            }
+
+            stage.getScene().setRoot(gameView.getRoot());
         }
-
-        if (gameView == null) {
-            gameView = new GameView();
-
-            gameView.updateGameInfo(
-                    "Player",
-                    0,
-                    new Card(Card.Color.RED, Card.Type.ZERO),
-                    "RED",
-                    "Waiting for game state from host..."
-            );
-
-            gameView.showHand(Collections.emptyList());
-
-            gameView.updatePlayerCardCounts(
-                    Collections.emptyList(),
-                    Collections.emptyList()
-            );
-
-            gameView.setPlayerControlsEnabled(false);
-
-            // Send a play request when the client clicks a card.
-            gameView.setOnCardPlayed(this::requestPlayCard);
-
-            // Send a draw request when the client clicks Draw.
-            gameView.getDrawCardButton().setOnAction(
-                    event -> requestDrawCard()
-            );
-
-            gameView.getExitButton().setOnAction(event ->
-                    showMessage(
-                            "UNO",
-                            "Leaving a multiplayer game is not connected yet."
-                    )
-            );
-        }
-
-        stage.getScene().setRoot(gameView.getRoot());
     }
 
 
     private void requestPlayCard(Card card) {
-        if (!active || card == null) {
-            return;
-        }
+        if (active) {
+            if (card != null) {
+                Card.Color chosenColor = null;
+                boolean validToProceed = true;
 
-        String chosenColor = null;
+                if (card.getColor() == Card.Color.WILD) {
+                    Card.Color color = gameView.chooseWildColor();
+                    if (color == null) {
+                        validToProceed = false;
+                    } else {
+                        chosenColor = color;
+                    }
+                }
 
-        if (card.getColor() == Card.Color.WILD) {
-            Card.Color color = gameView.chooseWildColor();
-
-            // The player cancelled the dialog.
-            if (color == null) {
-                return;
+                if (validToProceed) {
+                    sendGameplayRequest(PlayerAction.playCard(card.getId(), chosenColor));
+                }
             }
-
-            chosenColor = color.name();
         }
-
-        sendGameplayRequest(
-                new NetworkMessage(
-                        NetworkMessage.Type.PLAY_CARD,
-                        null,
-                        "Play card",
-                        Collections.emptyList(),
-                        null,
-                        card.getId(),
-                        chosenColor,
-                        Collections.emptyList(),
-                        Collections.emptyList(),
-                        Collections.emptyList(),
-                        null,
-                        null,
-                        null,
-                        null,
-                        -1,
-                        Collections.emptyList(),
-                        Collections.emptyList(),
-                        false,
-                        null
-                )
-        );
     }
 
     private void requestDrawCard() {
-        if (!active) {
-            return;
+        if (active) {
+            sendGameplayRequest(PlayerAction.drawCard());
         }
-
-        sendGameplayRequest(
-                new NetworkMessage(
-                        NetworkMessage.Type.DRAW_CARD,
-                        null,
-                        "Draw card"
-                )
-        );
     }
 
-    private void sendGameplayRequest(NetworkMessage message) {
+    private void sendGameplayRequest(PlayerAction message) {
         try {
             connection.send(message);
         } catch (IOException exception) {
             System.err.println("Could not send gameplay request:");
             exception.printStackTrace();
-
-            showError(
-                    "Could not send your move to the host. "
-                            + "Check your connection."
-            );
+            showError("Could not send your move to the host. Check your connection.");
         }
     }
 
-    private void handleGameStateUpdate(NetworkMessage message) {
-        if (!active) {
-            return;
-        }
-
-        if (gameView == null) {
-            handleGameStart();
-        }
-
-        try {
-            List<String> cardIds = message.getHandCardIds();
-            List<String> cardColors = message.getHandCardColors();
-            List<String> cardTypes = message.getHandCardTypes();
-
-            if (cardIds == null
-                    || cardColors == null
-                    || cardTypes == null
-                    || cardIds.size() != cardColors.size()
-                    || cardIds.size() != cardTypes.size()) {
-
-                throw new IllegalStateException(
-                        "The host sent incomplete card information."
-                );
+    private void handleGameStateUpdate(GameStateMessage message) {
+        if (active) {
+            if (gameView == null) {
+                handleGameStart();
             }
 
-            List<Card> hand = new ArrayList<>();
+            try {
+                List<String> cardIds = message.getHandCardIds();
+                List<String> cardColors = message.getHandCardColors();
+                List<String> cardTypes = message.getHandCardTypes();
 
-            for (int i = 0; i < cardIds.size(); i++) {
-                Card.Color color = Card.Color.valueOf(cardColors.get(i));
-                Card.Type type = Card.Type.valueOf(cardTypes.get(i));
-
-                hand.add(new CardWithId(cardIds.get(i), color, type));
-            }
-
-            if (message.getTopCardColor() == null
-                    || message.getTopCardType() == null
-                    || message.getCurrentColor() == null) {
-
-                throw new IllegalStateException(
-                        "The host sent incomplete public game information."
-                );
-            }
-
-            Card topCard = new Card(
-                    Card.Color.valueOf(message.getTopCardColor()),
-                    Card.Type.valueOf(message.getTopCardType())
-            );
-
-            List<String> playerIds = message.getPlayerIds();
-            List<String> playerNames = message.getPlayerNames();
-            List<String> handSizes = message.getPlayerHandSizes();
-
-            if (playerIds == null
-                    || playerNames == null
-                    || handSizes == null
-                    || playerIds.size() != playerNames.size()
-                    || playerIds.size() != handSizes.size()) {
-
-                throw new IllegalStateException(
-                        "The host sent inconsistent player information."
-                );
-            }
-
-            int myIndex = playerIds.indexOf(message.getPlayerId());
-
-            if (myIndex < 0) {
-                throw new IllegalStateException(
-                        "The host's game state did not identify this client."
-                );
-            }
-
-            List<String> opponentNames = new ArrayList<>();
-            List<String> opponentHandSizes = new ArrayList<>();
-
-            for (int i = 0; i < playerIds.size(); i++) {
-                if (i == myIndex) {
-                    continue;
+                if (cardIds == null || cardColors == null || cardTypes == null ||
+                        cardIds.size() != cardColors.size() || cardIds.size() != cardTypes.size()) {
+                    throw new IllegalStateException("The host sent incomplete card information.");
                 }
 
-                opponentNames.add(playerNames.get(i));
-                opponentHandSizes.add(handSizes.get(i));
+                List<Card> hand = new ArrayList<>();
+                for (int i = 0; i < cardIds.size(); i++) {
+                    Card.Color color = Card.Color.valueOf(cardColors.get(i));
+                    Card.Type type = Card.Type.valueOf(cardTypes.get(i));
+                    hand.add(new CardWithId(cardIds.get(i), color, type));
+                }
+
+                if (message.getTopCardColor() == null || message.getTopCardType() == null || message.getCurrentColor() == null) {
+                    throw new IllegalStateException("The host sent incomplete public game information.");
+                }
+
+                Card topCard = new Card(
+                        Card.Color.valueOf(message.getTopCardColor()),
+                        Card.Type.valueOf(message.getTopCardType())
+                );
+
+                List<String> playerIds = message.getPlayerIds();
+                List<String> handSizes = message.getPlayerHandSizes();
+
+                if (playerIds == null || handSizes == null || playerIds.size() != handSizes.size()) {
+                    throw new IllegalStateException("The host sent inconsistent player information.");
+                }
+
+                int myIndex = playerIds.indexOf(message.getTargetPlayerId());
+
+                if (myIndex < 0) {
+                    throw new IllegalStateException("The host's game state did not identify this client.");
+                }
+
+                List<String> opponentNames = new ArrayList<>();
+                List<String> opponentHandSizes = new ArrayList<>();
+
+                for (int i = 0; i < playerIds.size(); i++) {
+                    if (i != myIndex) {
+                        opponentNames.add(playerIds.get(i));
+                        opponentHandSizes.add(handSizes.get(i));
+                    }
+                }
+
+                gameView.updatePlayerCardCounts(opponentNames, opponentHandSizes);
+
+                boolean myTurn = (message.getCurrentPlayerIndex() == myIndex);
+                String turnMessage;
+
+                if (myTurn) {
+                    turnMessage = "Your Turn";
+                } else {
+                    turnMessage = "Waiting for another player's turn";
+                }
+
+                gameView.updateGameInfo(
+                        message.getTargetPlayerName(),
+                        0,
+                        topCard,
+                        message.getCurrentColor(),
+                        turnMessage
+                );
+
+                gameView.showHand(hand);
+                gameView.updateDrawPileCount(0);
+                gameView.setPlayerControlsEnabled(myTurn);
+
+            } catch (RuntimeException exception) {
+                System.err.println("Could not display game state:");
+                exception.printStackTrace();
+                showError("Could not display the game state: " + exception.getMessage());
             }
-
-            gameView.updatePlayerCardCounts(
-                    opponentNames,
-                    opponentHandSizes
-            );
-
-            boolean myTurn =
-                    message.getCurrentPlayerIndex() == myIndex;
-
-            String turnMessage = myTurn
-                    ? "Your Turn"
-                    : "Waiting for another player's turn";
-
-            gameView.updateGameInfo(
-                    message.getPlayerName(),
-                    0,
-                    topCard,
-                    message.getCurrentColor(),
-                    turnMessage
-            );
-
-            gameView.showHand(hand);
-            gameView.updateDrawPileCount(0);
-            gameView.setPlayerControlsEnabled(myTurn);
-
-        } catch (RuntimeException exception) {
-            System.err.println("Could not display game state:");
-            exception.printStackTrace();
-
-            showError(
-                    "Could not display the game state: "
-                            + exception.getMessage()
-            );
         }
     }
 

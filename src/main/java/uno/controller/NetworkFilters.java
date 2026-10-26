@@ -26,16 +26,16 @@ public final class NetworkFilters {
 
             Class<?> type = info.serialClass();
 
-            // Primitives / back-references: nothing to check.
-            if (type == null) {
-                return ObjectInputFilter.Status.UNDECIDED;
-            }
-
-            if (type == NetworkMessage.class
-                    || type == NetworkMessage.Type.class
+            if (type == PlayerAction.class
+                    || type == ActionType.class
+                    || type == NetworkResponse.class
+                    || type == NetworkResponse.ResponseType.class
+                    || type == GameStateMessage.class
                     || type == Enum.class
                     || type == String.class
-                    || type == ArrayList.class) {
+                    || type == ArrayList.class
+                    || type == java.util.Collections.emptyList().getClass()
+                    || type == java.util.List.of().getClass()) {
                 return ObjectInputFilter.Status.ALLOWED;
             }
 
