@@ -26,9 +26,9 @@ public class NetworkResponse implements Serializable {
         this.assignedPlayerID = assignedPlayerID;
 
         if (lobbyPlayers == null) {
-            this.lobbyPlayers = List.copyOf(new ArrayList<>());
+            this.lobbyPlayers = new ArrayList<>();
         } else {
-            this.lobbyPlayers = List.copyOf(lobbyPlayers);
+            this.lobbyPlayers = new ArrayList<>(lobbyPlayers);
         }
     }
 

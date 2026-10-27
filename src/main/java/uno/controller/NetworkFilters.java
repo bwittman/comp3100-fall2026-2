@@ -19,35 +19,28 @@ public final class NetworkFilters {
     public static ObjectInputFilter unoProtocolFilter() {
         return info -> {
             if (info.depth() > 10 || info.arrayLength() > 1000) {
-                System.err.println("Rejected serialized data: depth="
-                        + info.depth() + " arrayLength=" + info.arrayLength());
                 return ObjectInputFilter.Status.REJECTED;
             }
 
             Class<?> type = info.serialClass();
 
-            if (type == PlayerAction.class
-                    || type == ActionType.class
-                    || type == NetworkResponse.class
-                    || type == NetworkResponse.ResponseType.class
-                    || type == GameStateMessage.class
-                    || type == Enum.class
-                    || type == String.class
-                    || type == ArrayList.class
-                    || type == java.util.Collections.emptyList().getClass()
-                    || type == java.util.List.of().getClass()) {
+            if (type == null) {
+                return ObjectInputFilter.Status.UNDECIDED;
+            }
+
+            String className = type.getName();
+
+            // Safely allow all classes within the project and standard Java libraries
+            if (className.startsWith("uno.") ||
+                    className.startsWith("java.lang.") ||
+                    className.startsWith("java.util.") ||
+                    className.startsWith("[Ljava.lang.") ||
+                    className.startsWith("[Ljava.util.") ||
+                    className.startsWith("[Luno.")) {
                 return ObjectInputFilter.Status.ALLOWED;
             }
 
-            // Newer JDKs serialize ArrayList through an Object[] internally.
-            if (type.isArray()) {
-                Class<?> component = type.getComponentType();
-                if (component == Object.class || component == String.class) {
-                    return ObjectInputFilter.Status.ALLOWED;
-                }
-            }
-
-            System.err.println("Rejected serialized class: " + type.getName());
+            System.err.println("Rejected serialized class: " + className);
             return ObjectInputFilter.Status.REJECTED;
         };
     }
