@@ -1,18 +1,22 @@
 package uno.view;
 
-import javafx.geometry.Insets;
+import javafx.beans.binding.Bindings;
+import javafx.collections.ListChangeListener;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
 /**
- * Displays the host's multiplayer lobby.
- * LobbyController handles the button actions and player updates.
+ * Displays the host lobby.
+ * LobbyController manages players and button actions.
  */
 public class LobbyView {
 
@@ -31,95 +35,127 @@ public class LobbyView {
             String hostIP) {
 
         root = new BorderPane();
-        root.setPadding(new Insets(12));
-        root.getStyleClass().add("lobby-screen");
+        root.getStyleClass().addAll("screen", "lobby-screen");
 
-        // Top bar with connection information.
+        // Connection information.
         hostInfoLabel = new Label(
-                "Lobby     |     Host IP: " + hostIP);
+                "Lobby     |     Host IP: " + hostIP
+                        + "     |     Port: " + port
+        );
 
         hostInfoLabel.setMaxWidth(Double.MAX_VALUE);
         hostInfoLabel.setAlignment(Pos.CENTER);
-        hostInfoLabel.setPadding(new Insets(10));
+        hostInfoLabel.setWrapText(true);
         hostInfoLabel.getStyleClass().add("lobby-top-bar");
-
         root.setTop(hostInfoLabel);
-        BorderPane.setMargin(
-                hostInfoLabel,
-                new Insets(0, 0, 35, 0)
+
+        // The controller updates this label through getStatusLabel().
+        statusLabel = new Label("Players: 1/" + maxPlayers);
+
+        // Present the controller's count as the panel heading.
+        Label heading = new Label();
+        heading.textProperty().bind(
+                Bindings.createStringBinding(
+                        () -> {
+                            String text = statusLabel.getText();
+
+                            if (text != null
+                                    && text.startsWith("Players: ")) {
+                                return "Connected Players ("
+                                        + text.substring("Players: ".length())
+                                        + ")";
+                            }
+
+                            return text == null ? "" : text;
+                        },
+                        statusLabel.textProperty()
+                )
         );
 
-        // Main lobby panel.
-        VBox lobbyPanel = new VBox(12);
-        lobbyPanel.setAlignment(Pos.TOP_CENTER);
-        lobbyPanel.setPadding(new Insets(0, 10, 12, 10));
-        lobbyPanel.setMaxWidth(580);
-        lobbyPanel.getStyleClass().add("lobby-panel");
+        heading.setMaxWidth(Double.MAX_VALUE);
+        heading.setAlignment(Pos.CENTER);
+        heading.getStyleClass().add("lobby-status");
 
-        statusLabel = new Label(
-                "Connected Players (1/" + maxPlayers + ")");
-
-        statusLabel.setMaxWidth(Double.MAX_VALUE);
-        statusLabel.setAlignment(Pos.CENTER);
-        statusLabel.setPadding(new Insets(8));
-        statusLabel.getStyleClass().add("lobby-status");
-
-        // The controller rebuilds this list when players change.
         playerList = new VBox(12);
-        playerList.setAlignment(Pos.CENTER_LEFT);
-        playerList.setPadding(new Insets(20, 5, 20, 5));
-        playerList.setMinHeight(150);
+        playerList.setFillWidth(true);
+        playerList.getStyleClass().add("lobby-player-list");
 
-        Label hostLabel = new Label(
-                "Player 1: " + hostName + " (Host / You)");
+        // Style rows whenever the controller rebuilds the list.
+        playerList.getChildren().addListener(
+                (ListChangeListener<Node>) change -> {
+                    while (change.next()) {
+                        if (change.wasAdded()) {
+                            for (Node row : change.getAddedSubList()) {
+                                stylePlayerRow(row);
+                            }
+                        }
+                    }
+                }
+        );
 
-        hostLabel.getStyleClass().add("lobby-player-label");
-        playerList.getChildren().add(hostLabel);
+        Label hostLabel = new Label(hostName + " (Host / You)");
+        HBox hostRow = new HBox(hostLabel);
+        playerList.getChildren().add(hostRow);
 
         addAIButton = new Button("+ Add AI Player");
         addAIButton.getStyleClass().add("lobby-button");
 
-        HBox aiButtonRow = new HBox(addAIButton);
-        aiButtonRow.setAlignment(Pos.CENTER_LEFT);
+        HBox addAIRow = new HBox(addAIButton);
+        addAIRow.setAlignment(Pos.CENTER_LEFT);
 
-        lobbyPanel.getChildren().addAll(
-                statusLabel,
-                playerList,
-                aiButtonRow
+        VBox lobbyPanel = new VBox(
+                20, heading, playerList, addAIRow
         );
+        lobbyPanel.getStyleClass().add("lobby-panel");
+        lobbyPanel.setMaxHeight(Region.USE_PREF_SIZE);
 
-        root.setCenter(lobbyPanel);
-        BorderPane.setAlignment(lobbyPanel, Pos.TOP_CENTER);
+        StackPane center = new StackPane(lobbyPanel);
+        center.getStyleClass().add("lobby-center");
+        root.setCenter(center);
 
         // Bottom navigation.
         cancelButton = new Button("< Leave Lobby");
-        startGameButton = new Button(
-                "Start Game (1/" + maxPlayers + ")");
-
         cancelButton.getStyleClass().add("lobby-button");
-        startGameButton.getStyleClass().add("lobby-button");
+
+        startGameButton = new Button(
+                "Start Game (1/" + maxPlayers + ")"
+        );
+        startGameButton.getStyleClass().add("button-primary");
         startGameButton.setDisable(true);
 
-        HBox bottomBar = new HBox();
-        bottomBar.setAlignment(Pos.CENTER);
-        bottomBar.setPadding(new Insets(25, 20, 5, 20));
-        bottomBar.setSpacing(10);
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        HBox.setHgrow(cancelButton, Priority.ALWAYS);
-        HBox.setHgrow(startGameButton, Priority.ALWAYS);
-
-        cancelButton.setMaxWidth(Double.MAX_VALUE);
-        startGameButton.setMaxWidth(Double.MAX_VALUE);
-
-        cancelButton.setAlignment(Pos.CENTER);
-        startGameButton.setAlignment(Pos.CENTER);
-
-        bottomBar.getChildren().addAll(
-                cancelButton,
-                startGameButton
+        HBox bottomBar = new HBox(
+                16, cancelButton, spacer, startGameButton
         );
+        bottomBar.setAlignment(Pos.CENTER);
+        bottomBar.getStyleClass().add("lobby-bottom-bar");
 
         root.setBottom(bottomBar);
+    }
+
+    /**
+     * Applies presentation settings to controller-created rows.
+     */
+    private void stylePlayerRow(Node node) {
+        if (node instanceof HBox row) {
+            row.setAlignment(Pos.CENTER_LEFT);
+            row.setMaxWidth(Double.MAX_VALUE);
+            row.getStyleClass().add("lobby-player-row");
+
+            for (Node child : row.getChildren()) {
+                if (child instanceof Label label) {
+                    label.setMaxWidth(Double.MAX_VALUE);
+                    label.setWrapText(true);
+                    label.getStyleClass().add("lobby-player-label");
+                    HBox.setHgrow(label, Priority.ALWAYS);
+                } else if (child instanceof Button button) {
+                    button.setMinWidth(Region.USE_PREF_SIZE);
+                    button.getStyleClass().add("lobby-row-button");
+                }
+            }
+        }
     }
 
     public Parent getRoot() {
