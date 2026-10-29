@@ -401,3 +401,24 @@
 .lobby-button:pressed {
     -fx-background-color: #DBEAFE;
 }
+/* =========================================
+   Main menu
+   ========================================= */
+
+.menu-title {
+    -fx-font-size: 80px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #E53935;
+    -fx-padding: 0 0 20px 0;
+}
+
+.menu-button {
+    -fx-min-width: 230px;
+    -fx-pref-width: 230px;
+    -fx-min-height: 52px;
+    -fx-font-size: 20px;
+}
+
+.menu-footer {
+    -fx-padding: 16px 0 0 0;
+}
