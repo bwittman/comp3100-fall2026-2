@@ -1,14 +1,25 @@
+/* =========================================
+   Foundation
+   ========================================= */
 
 .root {
     -fx-font-family: "Segoe UI";
     -fx-font-size: 16px;
-    -fx-background-color: #FFFFFF;
+    -fx-background-color: white;
 }
 
 .label {
     -fx-text-fill: #172033;
-    -fx-font-type: bold;
 }
+
+.screen {
+    -fx-background-color: white;
+    -fx-padding: 20px;
+}
+
+/* =========================================
+   Buttons
+   ========================================= */
 
 .button {
     -fx-font-family: "Segoe UI";
@@ -31,14 +42,31 @@
     -fx-background-color: #AFCFFF;
 }
 
+.button-primary {
+    -fx-background-color: #2563EB;
+    -fx-text-fill: white;
+    -fx-border-color: #2563EB;
+}
+
+.button-primary:hover {
+    -fx-background-color: #1D4ED8;
+}
+
+.button-primary:pressed {
+    -fx-background-color: #1E40AF;
+}
+
+/* =========================================
+   Titles and labels
+   ========================================= */
+
+.title,
 .game-title {
-    -fx-font-family: "SF Pro Display", "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
     -fx-font-size: 36px;
     -fx-font-weight: bold;
     -fx-text-fill: #172033;
 }
 
-/* Main section titles on the game screen. */
 .game-section-title {
     -fx-font-size: 20px;
     -fx-font-weight: bold;
@@ -50,22 +78,34 @@
     -fx-text-fill: #687386;
 }
 
-/* Labels for the draw and discard piles. */
 .pile-label {
     -fx-font-size: 14px;
     -fx-font-weight: bold;
     -fx-text-fill: #687386;
 }
 
-/* Main game panel. */
-.game-panel {
+/* =========================================
+   Shared panels
+   ========================================= */
+
+.top-bar {
+    -fx-background-color: #E8EFF9;
+    -fx-padding: 12px;
+    -fx-background-radius: 8px;
+    -fx-border-color: #3B4658;
+    -fx-border-radius: 8px;
+}
+
+.panel {
+    -fx-background-color: white;
+    -fx-padding: 20px;
+    -fx-background-radius: 12px;
     -fx-border-color: #3B4658;
     -fx-border-width: 1.5px;
     -fx-border-radius: 12px;
-    -fx-background-radius: 12px;
 }
 
-/* Player hand section. */
+.game-panel,
 .hand-panel {
     -fx-border-color: #3B4658;
     -fx-border-width: 1.5px;
@@ -73,22 +113,48 @@
     -fx-background-radius: 12px;
 }
 
-/* UNO card styling. */
+/* =========================================
+   Player boxes
+   ========================================= */
+
+.player-box {
+    -fx-background-color: #F1F5F9;
+    -fx-padding: 12px;
+    -fx-alignment: center;
+    -fx-background-radius: 8px;
+    -fx-border-color: #94A3B8;
+    -fx-border-radius: 8px;
+}
+
+.player-box-active {
+    -fx-background-color: #DBEAFE;
+    -fx-border-color: #2563EB;
+    -fx-border-width: 2px;
+}
+
+/* =========================================
+   Cards
+   ========================================= */
+
+.card,
 .button.uno-card {
     -fx-min-width: 90px;
     -fx-pref-width: 90px;
     -fx-max-width: 90px;
+
     -fx-min-height: 125px;
     -fx-pref-height: 125px;
     -fx-max-height: 125px;
+
     -fx-font-size: 18px;
     -fx-font-weight: bold;
     -fx-padding: 4px 6px;
+    -fx-alignment: center;
+
     -fx-background-radius: 9px;
     -fx-border-radius: 9px;
     -fx-border-color: #172033;
     -fx-border-width: 1.5px;
-    -fx-alignment: center;
 }
 
 .button.card-red {
@@ -116,40 +182,79 @@
     -fx-text-fill: white;
 }
 
+.button.card:hover,
 .button.uno-card:hover {
     -fx-opacity: 0.85;
 }
 
+.button.card:pressed,
 .button.uno-card:pressed {
     -fx-opacity: 0.7;
 }
 
-/* Draw pile stack styling. */
+/* Apply this class only to unplayable hand cards. */
+.button.card-disabled,
+.button.card-disabled:hover,
+.button.card-disabled:pressed,
+.button.card-disabled:disabled {
+    -fx-background-color: #E5E7EB;
+    -fx-text-fill: #6B7280;
+    -fx-border-color: #9CA3AF;
+    -fx-border-style: dashed;
+    -fx-opacity: 1;
+}
+
+/* The discard is disabled for interaction but keeps its colors. */
+.button.discard-pile:disabled {
+    -fx-opacity: 1;
+}
+
+/* =========================================
+   Draw pile
+   ========================================= */
+
+.pile,
 .label.draw-pile {
     -fx-min-width: 90px;
     -fx-pref-width: 90px;
     -fx-max-width: 90px;
+
     -fx-min-height: 125px;
     -fx-pref-height: 125px;
     -fx-max-height: 125px;
+
     -fx-background-color: #DBEAFE;
+    -fx-text-fill: #172033;
     -fx-background-radius: 9px;
+
     -fx-border-color: #172033;
     -fx-border-width: 1.5px;
     -fx-border-radius: 9px;
+
     -fx-font-size: 18px;
     -fx-font-weight: bold;
     -fx-alignment: center;
 }
 
-/* Clearly display the current turn or game message. */
+/* =========================================
+   Game status
+   ========================================= */
+
 .turn-label {
     -fx-font-size: 16px;
     -fx-font-weight: bold;
     -fx-text-fill: #172033;
 }
 
-/* Compact badge for the active color. */
+.action-banner {
+    -fx-background-color: #EFF6FF;
+    -fx-text-fill: #172033;
+    -fx-background-radius: 12px;
+    -fx-padding: 10px 18px;
+    -fx-font-weight: bold;
+    -fx-alignment: center;
+}
+
 .active-color-label {
     -fx-font-size: 13px;
     -fx-text-fill: #334155;
@@ -158,7 +263,27 @@
     -fx-padding: 5px 12px;
 }
 
-/* Keep the scrolling hand area clean. */
+/* Colored text, including the active color name. */
+.color-red {
+    -fx-text-fill: #C62828;
+}
+
+.color-blue {
+    -fx-text-fill: #1565C0;
+}
+
+.color-green {
+    -fx-text-fill: #2E7D32;
+}
+
+.color-yellow {
+    -fx-text-fill: #947000;
+}
+
+/* =========================================
+   Hand scrolling
+   ========================================= */
+
 .hand-scroll {
     -fx-background-color: transparent;
     -fx-background-insets: 0;
@@ -169,7 +294,6 @@
     -fx-background-color: transparent;
 }
 
-/* Small horizontal scrollbar. */
 .hand-scroll .scroll-bar:horizontal {
     -fx-pref-height: 12px;
     -fx-background-color: transparent;
@@ -190,52 +314,21 @@
 }
 
 /* =========================================
-   Host game setup screen
+   Host Game setup
    ========================================= */
 
-/* Groups the setup fields and buttons into a centered panel. */
 .host-setup-panel {
     -fx-spacing: 22px;
     -fx-alignment: center;
     -fx-padding: 30px;
     -fx-max-width: 420px;
-    -fx-background-color: #FFFFFF;
+    -fx-background-color: white;
     -fx-border-color: #454B54;
     -fx-border-width: 1.5px;
     -fx-border-radius: 5px;
+    -fx-background-radius: 5px;
 }
 
-/* Host setup heading. */
-.host-setup-title {
-    -fx-font-size: 22px;
-    -fx-font-weight: bold;
-}
-
-/* Align labels and text fields in rows and columns. */
-.host-setup-fields {
-    -fx-hgap: 20px;
-    -fx-vgap: 18px;
-    -fx-alignment: center;
-}
-
-/* Consistent widths for the host setup text fields. */
-.host-setup-field {
-    -fx-pref-width: 200px;
-    -fx-font-size: 16px;
-}
-
-/* Place the Create and Cancel buttons side by side. */
-.host-setup-buttons {
-    -fx-spacing: 24px;
-    -fx-alignment: center;
-}
-
-/* Consistent widths for the host setup buttons. */
-.host-setup-button {
-    -fx-pref-width: 120px;
-}
-
-/* Host Game screen */
 .host-setup-title {
     -fx-font-size: 24px;
     -fx-font-weight: bold;
@@ -245,6 +338,7 @@
 .host-setup-fields {
     -fx-hgap: 20px;
     -fx-vgap: 20px;
+    -fx-alignment: center;
 }
 
 .host-setup-field {
@@ -252,24 +346,58 @@
     -fx-font-size: 15px;
 }
 
+.host-setup-buttons {
+    -fx-spacing: 24px;
+    -fx-alignment: center;
+}
+
 .host-setup-button {
     -fx-pref-width: 110px;
 }
-/*
-.host-close-button {
-    -fx-min-width: 36px;
-    -fx-pref-width: 36px;
-    -fx-min-height: 36px;
-    -fx-pref-height: 36px;
-    -fx-padding: 0;
-    -fx-font-size: 16px;
-    -fx-font-weight: bold;
-    -fx-background-color: transparent;
-    -fx-border-color: transparent;
+/* =========================================
+   Host lobby
+   ========================================= */
+
+.lobby-screen {
+    -fx-background-color: white;
 }
 
-.host-close-button:hover {
-    -fx-background-color: #FEE2E2;
-    -fx-text-fill: #B91C1C;
+.lobby-top-bar {
+    -fx-background-color: #E8EFF9;
+    -fx-border-color: #34404D;
+    -fx-border-radius: 6px;
+    -fx-background-radius: 6px;
+    -fx-font-size: 15px;
 }
-*/
+
+.lobby-panel {
+    -fx-border-color: #34404D;
+    -fx-border-radius: 6px;
+    -fx-background-radius: 6px;
+}
+
+.lobby-status {
+    -fx-border-color: transparent transparent #34404D transparent;
+    -fx-font-size: 15px;
+}
+
+.lobby-player-label {
+    -fx-font-size: 14px;
+}
+
+.lobby-button {
+    -fx-background-color: white;
+    -fx-border-color: #34404D;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-font-size: 14px;
+    -fx-padding: 6px 12px;
+}
+
+.lobby-button:hover {
+    -fx-background-color: #EFF6FF;
+}
+
+.lobby-button:pressed {
+    -fx-background-color: #DBEAFE;
+}
