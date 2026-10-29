@@ -4,6 +4,7 @@ import uno.model.Card;
 import uno.view.GameView;
 import uno.view.ClientLobbyView;
 import uno.view.MainMenuView;
+import uno.view.GameOverView;
 
 import javafx.application.Platform;
 import javafx.scene.control.Alert;
@@ -61,33 +62,55 @@ public class ClientLobbyController {
     }
 
     private void handleMessage(Object message) {
-        if (active) {
-            if (message instanceof NetworkResponse) {
-                NetworkResponse response = (NetworkResponse) message;
+        if (!active) {
+            return;
+        }
 
-                if (response.getType() == NetworkResponse.ResponseType.START_GAME) {
-                    handleGameStart();
-                } else if (response.getType() == NetworkResponse.ResponseType.LOBBY_UPDATE) {
-                    updateLobby(response);
-                } else if (response.getType() == NetworkResponse.ResponseType.GAME_ENDED) {
-                    handleGameEnded(response);
-                } else if (response.getType() == NetworkResponse.ResponseType.GAME_OVER) {
-                    if (response.getMessage() == null) {
-                        showMessage("Game Over", "The game has ended.");
-                    } else {
-                        showMessage("Game Over", response.getMessage());
-                    }
-                } else if (response.getType() == NetworkResponse.ResponseType.ERROR ||
-                        response.getType() == NetworkResponse.ResponseType.JOIN_REJECTED) {
-                    showError(response.getMessage());
+        if (message instanceof NetworkResponse) {
+            NetworkResponse response = (NetworkResponse) message;
+
+            if (response.getType() == NetworkResponse.ResponseType.START_GAME) {
+                handleGameStart();
+
+            } else if (response.getType()
+                    == NetworkResponse.ResponseType.LOBBY_UPDATE) {
+                updateLobby(response);
+
+            } else if (response.getType()
+                    == NetworkResponse.ResponseType.GAME_ENDED) {
+                handleGameEnded(response);
+
+            } else if (response.getType()
+                    == NetworkResponse.ResponseType.GAME_OVER) {
+
+                if (response.getMessage() == null) {
+                    showMessage("Game Over", "The game has ended.");
                 } else {
-                    System.out.println("Received an unhandled response type: " + response.getType());
+                    showMessage("Game Over", response.getMessage());
                 }
-            } else if (message instanceof GameStateMessage) {
-                handleGameStateUpdate((GameStateMessage) message);
+
+            } else if (response.getType()
+                    == NetworkResponse.ResponseType.ERROR
+                    || response.getType()
+                    == NetworkResponse.ResponseType.JOIN_REJECTED) {
+
+                showError(response.getMessage());
+
             } else {
-                System.out.println("Received an unknown message format.");
+                System.out.println(
+                        "Received an unhandled response type: "
+                                + response.getType()
+                );
             }
+
+        } else if (message instanceof GameStateMessage) {
+            handleGameStateUpdate((GameStateMessage) message);
+
+        } else if (message instanceof MatchResultsMessage) {
+            handleMatchResults((MatchResultsMessage) message);
+
+        } else {
+            System.out.println("Received an unknown message format.");
         }
     }
 
@@ -394,5 +417,42 @@ public class ClientLobbyController {
         public String getId() {
             return originalId;
         }
+    }
+
+    private void handleMatchResults(MatchResultsMessage message) {
+        if (!active) {
+            return;
+        }
+
+        if (gameView != null) {
+            gameView.setPlayerControlsEnabled(false);
+        }
+
+        List<GameOverView.ResultEntry> entries = new ArrayList<>();
+
+        for (MatchResultsMessage.Entry entry : message.getEntries()) {
+            entries.add(
+                    new GameOverView.ResultEntry(
+                            entry.getRank(),
+                            entry.getPlayerName(),
+                            entry.getType(),
+                            entry.getCardsLeft()
+                    )
+            );
+        }
+
+        GameOverView resultsView = new GameOverView();
+
+        resultsView.setResults(
+                message.getWinnerName(),
+                message.getWinnerType(),
+                entries
+        );
+
+        resultsView.getMainMenuButton().setOnAction(
+                event -> returnToMenu()
+        );
+
+        stage.getScene().setRoot(resultsView.getRoot());
     }
 }

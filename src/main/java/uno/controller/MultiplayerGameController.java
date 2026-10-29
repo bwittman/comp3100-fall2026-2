@@ -11,6 +11,7 @@ import uno.model.GameEngine;
 import uno.model.Player;
 import uno.model.SimpleBotStrategy;
 import uno.view.GameView;
+import uno.view.GameOverView;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -470,22 +471,84 @@ public class MultiplayerGameController {
     }
 
     private void finishGame(Player winner) {
-        if (!gameFinished) {
-            gameFinished = true;
-            botDelay.stop();
+        if (gameFinished) {
+            return;
+        }
 
-            NetworkResponse message = new NetworkResponse(
-                    NetworkResponse.ResponseType.GAME_OVER,
-                    winner.getName() + " wins!",
-                    winner.getId(),
-                    new ArrayList<>()
+        gameFinished = true;
+        botDelay.stop();
+        drawnCard = null;
+
+        // Winner first, then remaining players by fewest cards left.
+        List<Player> rankedPlayers =
+                new ArrayList<>(gameEngine.getPlayers());
+
+        rankedPlayers.remove(winner);
+        rankedPlayers.sort(
+                java.util.Comparator.comparingInt(Player::getHandSize)
+        );
+        rankedPlayers.add(0, winner);
+
+        List<MatchResultsMessage.Entry> networkEntries =
+                new ArrayList<>();
+
+        List<GameOverView.ResultEntry> viewEntries =
+                new ArrayList<>();
+
+        for (int i = 0; i < rankedPlayers.size(); i++) {
+            Player player = rankedPlayers.get(i);
+
+            String type = botIds.contains(player.getId())
+                    ? "AI"
+                    : "Human";
+
+            networkEntries.add(
+                    new MatchResultsMessage.Entry(
+                            i + 1,
+                            player.getName(),
+                            type,
+                            player.getHandSize()
+                    )
             );
 
-            hostServer.broadcast(message);
-            refreshHostView();
-
-            showMessage("Game Over", winner.getName() + " wins!");
+            viewEntries.add(
+                    new GameOverView.ResultEntry(
+                            i + 1,
+                            player.getName(),
+                            type,
+                            player.getHandSize()
+                    )
+            );
         }
+
+        String winnerType = botIds.contains(winner.getId())
+                ? "AI"
+                : "Human";
+
+        // Send the same final results to every connected client.
+        hostServer.broadcast(
+                new MatchResultsMessage(
+                        winner.getName(),
+                        winnerType,
+                        networkEntries
+                )
+        );
+
+        // Display the results on the host's screen.
+        GameOverView resultsView = new GameOverView();
+
+        resultsView.setResults(
+                winner.getName(),
+                winnerType,
+                viewEntries
+        );
+
+        // Reuse the existing shutdown flow to close the server safely.
+        resultsView.getMainMenuButton().setOnAction(
+                event -> shutdown.confirmAndEnd()
+        );
+
+        stage.getScene().setRoot(resultsView.getRoot());
     }
 
     private void sendError(int clientId, String details) {

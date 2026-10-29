@@ -623,3 +623,68 @@
 .button.color-choice:pressed {
     -fx-opacity: 0.7;
 }
+/* =========================================
+   Match results
+   ========================================= */
+
+.results-panel {
+    -fx-padding: 24px;
+}
+
+.results-winner {
+    -fx-font-size: 26px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #1565C0;
+    -fx-text-alignment: center;
+}
+
+.results-table {
+    -fx-pref-height: 300px;
+    -fx-background-color: white;
+    -fx-border-color: #CBD5E1;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-fixed-cell-size: 40px;
+}
+
+.results-table .column-header,
+.results-table .filler {
+    -fx-background-color: #E8EFF9;
+    -fx-pref-height: 42px;
+}
+
+.results-table .column-header .label {
+    -fx-font-weight: bold;
+    -fx-text-fill: #172033;
+}
+
+.results-table .table-cell {
+    -fx-alignment: center;
+    -fx-text-fill: #172033;
+    -fx-border-color: transparent;
+}
+
+.results-table .table-row-cell {
+    -fx-background-color: white;
+}
+
+.results-table .table-row-cell:odd {
+    -fx-background-color: #F8FAFC;
+}
+
+.results-table .table-row-cell:selected {
+    -fx-background-color: #DBEAFE;
+}
+
+.results-table .results-winner-row {
+    -fx-background-color: #DCFCE7;
+}
+
+.results-table .results-winner-row .table-cell {
+    -fx-font-weight: bold;
+    -fx-text-fill: #166534;
+}
+
+.results-bottom-bar {
+    -fx-padding: 16px 0 0 0;
+}
