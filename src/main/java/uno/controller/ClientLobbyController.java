@@ -1,4 +1,3 @@
-
 package uno.controller;
 
 import uno.model.Card;
@@ -141,12 +140,9 @@ public class ClientLobbyController {
                     event -> requestDrawCard()
             );
 
-            gameView.getExitButton().setOnAction(event ->
-                    showMessage(
-                            "UNO",
-                            "Leaving a multiplayer game is not connected yet."
-                    )
-            );
+            // Leaving closes the connection; the host then lets an AI
+            // take over this player's cards.
+            gameView.getExitButton().setOnAction(event -> leaveGame());
         }
 
         stage.getScene().setRoot(gameView.getRoot());
@@ -380,6 +376,21 @@ public class ClientLobbyController {
 
     private void leaveLobby() {
         returnToMenu();
+    }
+
+    /** Leaves a running game after the player confirms. */
+    private void leaveGame() {
+        Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION);
+        confirmation.setTitle("Leave Game");
+        confirmation.setHeaderText("Leave this game?");
+        confirmation.setContentText(
+                "An AI will take over your cards.");
+
+        confirmation.showAndWait().ifPresent(response -> {
+            if (response == javafx.scene.control.ButtonType.OK) {
+                returnToMenu();
+            }
+        });
     }
 
     private void returnToMenu() {
