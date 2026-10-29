@@ -1,11 +1,22 @@
-
 package uno.view;
 
+import javafx.beans.binding.Bindings;
+import javafx.collections.ListChangeListener;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
+/**
+ * Displays the client lobby while waiting for the host.
+ * ClientLobbyController handles updates and leaving the lobby.
+ */
 public class ClientLobbyView {
 
     private final VBox root;
@@ -14,20 +25,100 @@ public class ClientLobbyView {
     private final Button leaveButton;
 
     public ClientLobbyView() {
-        root = new VBox(16);
-        root.setAlignment(Pos.CENTER);
+        // Keep VBox as the root for compatibility with the controller.
+        root = new VBox();
+        root.getStyleClass().addAll("screen", "lobby-screen");
 
-        Label title = new Label("UNO Lobby");
-        title.getStyleClass().add("game-title");
+        BorderPane layout = new BorderPane();
+        VBox.setVgrow(layout, Priority.ALWAYS);
+        root.getChildren().add(layout);
 
+        Label topBar = new Label("Lobby");
+        topBar.setMaxWidth(Double.MAX_VALUE);
+        topBar.setAlignment(Pos.CENTER);
+        topBar.getStyleClass().add("lobby-top-bar");
+        layout.setTop(topBar);
+
+        // The controller writes player counts and connection status here.
         statusLabel = new Label("Waiting for lobby updates...");
-        playerList = new VBox(8);
-        playerList.setAlignment(Pos.CENTER);
 
-        leaveButton = new Button("Leave Lobby");
+        Label heading = new Label();
+        heading.textProperty().bind(
+                Bindings.createStringBinding(
+                        () -> {
+                            String text = statusLabel.getText();
 
-        root.getChildren().addAll(
-                title, statusLabel, playerList, leaveButton);
+                            if (text != null
+                                    && text.startsWith("Players: ")) {
+                                return "Connected Players ("
+                                        + text.substring("Players: ".length())
+                                        + ")";
+                            }
+
+                            return text == null ? "" : text;
+                        },
+                        statusLabel.textProperty()
+                )
+        );
+
+        heading.setMaxWidth(Double.MAX_VALUE);
+        heading.setAlignment(Pos.CENTER);
+        heading.setWrapText(true);
+        heading.getStyleClass().add("lobby-status");
+
+        playerList = new VBox(12);
+        playerList.setFillWidth(true);
+        playerList.getStyleClass().add("lobby-player-list");
+
+        // Style the player labels added by the controller.
+        playerList.getChildren().addListener(
+                (ListChangeListener<Node>) change -> {
+                    while (change.next()) {
+                        if (change.wasAdded()) {
+                            for (Node node : change.getAddedSubList()) {
+                                stylePlayerLabel(node);
+                            }
+                        }
+                    }
+                }
+        );
+
+        VBox lobbyPanel = new VBox(20, heading, playerList);
+        lobbyPanel.getStyleClass().add("lobby-panel");
+        lobbyPanel.setMaxHeight(Region.USE_PREF_SIZE);
+
+        StackPane center = new StackPane(lobbyPanel);
+        center.getStyleClass().add("lobby-center");
+        layout.setCenter(center);
+
+        leaveButton = new Button("< Leave Lobby");
+        leaveButton.getStyleClass().add("lobby-button");
+
+        Label waitingLabel = new Label("Waiting for host to start...");
+        waitingLabel.getStyleClass().add("client-waiting-label");
+
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+
+        HBox bottomBar = new HBox(
+                16, leaveButton, spacer, waitingLabel
+        );
+        bottomBar.setAlignment(Pos.CENTER);
+        bottomBar.getStyleClass().add("lobby-bottom-bar");
+
+        layout.setBottom(bottomBar);
+    }
+
+    private void stylePlayerLabel(Node node) {
+        if (node instanceof Label label) {
+            label.setMaxWidth(Double.MAX_VALUE);
+            label.setAlignment(Pos.CENTER_LEFT);
+            label.setWrapText(true);
+            label.getStyleClass().addAll(
+                    "lobby-player-row",
+                    "lobby-player-label"
+            );
+        }
     }
 
     public VBox getRoot() {

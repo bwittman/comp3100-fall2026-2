@@ -522,3 +522,12 @@
     -fx-text-alignment: center;
     -fx-min-height: 36px;
 }
+/* =========================================
+   Client lobby
+   ========================================= */
+
+.client-waiting-label {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #64748B;
+}
