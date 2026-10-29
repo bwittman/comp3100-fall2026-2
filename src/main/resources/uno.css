@@ -531,3 +531,52 @@
     -fx-font-weight: bold;
     -fx-text-fill: #64748B;
 }
+/* =========================================
+   Game screen
+   ========================================= */
+
+.game-screen {
+    -fx-spacing: 14px;
+}
+
+.game-player-box {
+    -fx-min-width: 125px;
+    -fx-pref-width: 145px;
+    -fx-max-width: 145px;
+}
+
+.game-player-name {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-alignment: center;
+}
+
+.game-table-area {
+    -fx-padding: 8px 20px;
+}
+
+.active-color-value {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+}
+
+.action-banner {
+    -fx-text-alignment: center;
+}
+
+.game-hand-area {
+    -fx-padding: 12px;
+    -fx-background-color: #F8FAFC;
+    -fx-background-radius: 12px;
+    -fx-border-color: #CBD5E1;
+    -fx-border-radius: 12px;
+}
+
+.game-hand-cards {
+    -fx-padding: 4px;
+}
+
+/* Keep cards readable while waiting for another player's turn. */
+.game-hand-cards .button:disabled {
+    -fx-opacity: 0.65;
+}
