@@ -24,12 +24,18 @@ public class GameStateMessage implements Serializable {
     private final List<String> handCardColors;
     private final List<String> handCardTypes;
 
+    // Shown on every screen: real names, what just happened, draw pile size
+    private final List<String> playerNames;
+    private final String lastAction;
+    private final int drawPileSize;
+
     public GameStateMessage(
             String targetPlayerId, String targetPlayerName,
             String topCardId, String topCardColor, String topCardType, String currentColor,
             int currentPlayerIndex, List<String> playerIds, List<String> playerHandSizes,
             boolean gameFinished, String winnerId,
-            List<String> handCardIds, List<String> handCardColors, List<String> handCardTypes) {
+            List<String> handCardIds, List<String> handCardColors, List<String> handCardTypes,
+            List<String> playerNames, String lastAction, int drawPileSize) {
 
         this.topCardId = topCardId;
         this.topCardColor = topCardColor;
@@ -71,6 +77,15 @@ public class GameStateMessage implements Serializable {
         } else {
             this.handCardTypes = List.copyOf(handCardTypes);
         }
+
+        if (playerNames == null) {
+            this.playerNames = List.copyOf(new ArrayList<>());
+        } else {
+            this.playerNames = List.copyOf(playerNames);
+        }
+
+        this.lastAction = lastAction;
+        this.drawPileSize = drawPileSize;
     }
 
     public List<String> getHandCardIds() {
@@ -127,5 +142,17 @@ public class GameStateMessage implements Serializable {
 
     public String getTargetPlayerName() {
         return targetPlayerName;
+    }
+
+    public List<String> getPlayerNames() {
+        return playerNames;
+    }
+
+    public String getLastAction() {
+        return lastAction;
+    }
+
+    public int getDrawPileSize() {
+        return drawPileSize;
     }
 }

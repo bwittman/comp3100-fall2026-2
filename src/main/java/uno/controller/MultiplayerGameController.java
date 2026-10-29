@@ -17,7 +17,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -29,14 +28,22 @@ public class MultiplayerGameController {
     private final GameEngine gameEngine;
     private final GameView gameView;
     private final Map<String, Player> playersById = new HashMap<>();
+    private final HostShutdown shutdown;
 
     // AI players from the lobby are controlled by the host.
     private final Set<String> botIds = new HashSet<>();
     private final BotStrategy botStrategy = new SimpleBotStrategy();
     private final PauseTransition botDelay =
-            new PauseTransition(Duration.seconds(1.2));
+            new PauseTransition(Duration.seconds(2.5));
 
     private boolean gameFinished = false;
+
+    // What just happened, e.g. "Hussein played 7 - Blue". Shown on every screen.
+    private String lastAction = "";
+
+    // The card the current player just drew and may still play. While it is
+    // set, that is the only card they can play; pressing Draw again passes.
+    private Card drawnCard = null;
 
     public MultiplayerGameController(
             Stage stage,
@@ -48,6 +55,7 @@ public class MultiplayerGameController {
         this.hostServer = hostServer;
         this.gameEngine = new GameEngine();
         this.gameView = new GameView();
+        this.shutdown = new HostShutdown(stage, hostServer, this::stopGame);
 
         // Take over disconnect handling from the lobby while the game runs.
         hostServer.setDisconnectHandler(this::handleClientDisconnect);
@@ -60,12 +68,9 @@ public class MultiplayerGameController {
         // Let a bot act after the short delay finishes.
         botDelay.setOnFinished(event -> takeBotTurn());
 
-        gameView.getExitButton().setOnAction(event ->
-                showMessage(
-                        "UNO",
-                        "Leaving the multiplayer game is not connected yet."
-                )
-        );
+        // Exit Game and the window X button end the game for everyone.
+        gameView.getExitButton().setOnAction(event -> shutdown.confirmAndEnd());
+        shutdown.installWindowCloseHandler();
 
         gameView.getDrawCardButton().setOnAction(event -> {
             if (!gameFinished
@@ -137,7 +142,7 @@ public class MultiplayerGameController {
     }
 
     /** Runs on the JavaFX thread. */
-   private void processClientMessage(int clientId, Object rawMessage) {
+    private void processClientMessage(int clientId, Object rawMessage) {
         if (gameFinished) {
             sendError(clientId, "The game has already ended.");
         } else {
@@ -152,13 +157,23 @@ public class MultiplayerGameController {
                     if (gameEngine.getCurrentPlayer() != player) {
                         sendError(clientId, "It is not your turn.");
                     } else {
-                        if (action.getType() == ActionType.PLAY_CARD) {
-                            playCard(player, action.getCardId(), action.getChosenColor());
-                        } else {
-                            if (action.getType() == ActionType.DRAW_CARD) {
-                                drawForCurrentPlayer();
+                        // A rejected move must reach the player as an error
+                        // message, not crash the JavaFX thread.
+                        try {
+                            if (action.getType() == ActionType.PLAY_CARD) {
+                                playCard(player, action.getCardId(), action.getChosenColor());
                             } else {
-                                sendError(clientId, "Unsupported gameplay request.");
+                                if (action.getType() == ActionType.DRAW_CARD) {
+                                    drawForCurrentPlayer();
+                                } else {
+                                    sendError(clientId, "Unsupported gameplay request.");
+                                }
+                            }
+                        } catch (RuntimeException exception) {
+                            if (exception.getMessage() == null) {
+                                sendError(clientId, "That action could not be completed.");
+                            } else {
+                                sendError(clientId, exception.getMessage());
                             }
                         }
                     }
@@ -167,6 +182,12 @@ public class MultiplayerGameController {
                 sendError(clientId, "Invalid game message.");
             }
         }
+    }
+
+    /** Stops everything that could still change the game. */
+    private void stopGame() {
+        gameFinished = true;
+        botDelay.stop();
     }
 
     /** Called on a SOCKET thread when a client's connection drops. */
@@ -226,6 +247,13 @@ public class MultiplayerGameController {
                         "That card is not in your hand."
                 ));
 
+        if (drawnCard != null && card != drawnCard) {
+            throw new IllegalArgumentException(
+                    "You can only play the card you just drew, "
+                            + "or press Draw to pass."
+            );
+        }
+
         if (!gameEngine.canPlayCard(card)) {
             throw new IllegalArgumentException(
                     "That card cannot be played now."
@@ -243,28 +271,7 @@ public class MultiplayerGameController {
                     return;
                 }
             } else {
-                if (chosenColorName == null
-                        || chosenColorName.isBlank()) {
-                    throw new IllegalArgumentException(
-                            "Choose a color for your wild card."
-                    );
-                }
-
-                try {
-                    chosenColor = Card.Color.valueOf(
-                            chosenColorName.trim().toUpperCase(Locale.ROOT)
-                    );
-                } catch (IllegalArgumentException exception) {
-                    throw new IllegalArgumentException(
-                            "Invalid color. Choose RED, BLUE, GREEN, or YELLOW."
-                    );
-                }
-
-                if (chosenColor == Card.Color.WILD) {
-                    throw new IllegalArgumentException(
-                            "Choose RED, BLUE, GREEN, or YELLOW."
-                    );
-                }
+                chosenColor = CardText.parseWildColor(chosenColorName);
             }
         } else if (chosenColorName != null) {
             throw new IllegalArgumentException(
@@ -283,6 +290,13 @@ public class MultiplayerGameController {
             gameEngine.chooseColor(chosenColor);
         }
 
+        boolean playedDrawnCard = (card == drawnCard);
+        drawnCard = null;
+
+        lastAction = player.getName()
+                + (playedDrawnCard ? " drew and played " : " played ")
+                + CardText.describe(card, chosenColor);
+
         if (player.getHandSize() == 0) {
             finishGame(player);
             return;
@@ -293,22 +307,6 @@ public class MultiplayerGameController {
         refreshHostView();
         sendInitialStates();
         scheduleBotTurnIfNeeded();
-    }
-
-    private synchronized void chooseColorForClient(
-            Player player,
-            String colorName) {
-
-        if (player == null
-                || gameEngine.getCurrentPlayer() != player) {
-            throw new IllegalArgumentException("It is not your turn.");
-        }
-
-        // Color selection is sent together with the wild-card play.
-        sendErrorForPlayer(
-                player.getId(),
-                "Play a wild card and choose its color to continue."
-        );
     }
 
     private synchronized void drawForCurrentPlayer() {
@@ -322,10 +320,39 @@ public class MultiplayerGameController {
             return;
         }
 
-        gameEngine.drawCard();
+        if (drawnCard != null) {
+            // Already drew this turn: pressing Draw again keeps the card
+            // and passes the turn.
+            lastAction = current.getName() + " kept the card and passed";
+            drawnCard = null;
+            gameEngine.nextTurn();
+        } else {
+            Card drawn;
 
-        // Current implementation: drawing ends the player's turn.
-        gameEngine.nextTurn();
+            try {
+                drawn = gameEngine.drawCard();
+            } catch (IllegalStateException exception) {
+                // No cards are left anywhere: pass instead of crashing.
+                lastAction = current.getName()
+                        + " could not draw (no cards left)";
+                gameEngine.nextTurn();
+
+                refreshHostView();
+                sendInitialStates();
+                scheduleBotTurnIfNeeded();
+                return;
+            }
+
+            if (gameEngine.canPlayCard(drawn)) {
+                // The turn stays with the player, who may play this card.
+                drawnCard = drawn;
+                lastAction = current.getName()
+                        + " drew a card and may play it";
+            } else {
+                lastAction = current.getName() + " drew a card";
+                gameEngine.nextTurn();
+            }
+        }
 
         refreshHostView();
         sendInitialStates();
@@ -357,15 +384,10 @@ public class MultiplayerGameController {
             return;
         }
 
-        try {
-            botStrategy.takeTurn(gameEngine, bot);
-        } catch (RuntimeException exception) {
-            // For example: no cards are left to draw. Pass the turn
-            // instead of freezing the game.
-            System.err.println(
-                    "Bot turn failed: " + exception.getMessage());
-            gameEngine.nextTurn();
-        }
+        // A player who left while holding a drawn card: the AI starts fresh.
+        drawnCard = null;
+
+        lastAction = BotTurnRunner.takeTurn(gameEngine, botStrategy, bot);
 
         Player winner = gameEngine.getWinner();
 
@@ -404,7 +426,7 @@ public class MultiplayerGameController {
                 0,
                 gameEngine.getTopDiscardCard(),
                 gameEngine.getCurrentColor().name(),
-                turnMessage
+                CardText.withLastAction(lastAction, turnMessage)
         );
 
         List<String> playerNames = new ArrayList<>();
@@ -433,71 +455,16 @@ public class MultiplayerGameController {
     }
 
     private synchronized void sendInitialStates() {
-        List<Player> players = gameEngine.getPlayers();
-        Card top = gameEngine.getTopDiscardCard();
-        Player current = gameEngine.getCurrentPlayer();
+        Map<Integer, GameStateMessage> states =
+                GameStateBuilder.buildForClients(
+                        gameEngine, botIds, gameFinished, lastAction);
 
-        if (top != null) {
-            if (gameEngine.getCurrentColor() != null) {
-                List<String> ids = new ArrayList<>();
-                List<String> names = new ArrayList<>();
-                List<String> handSizes = new ArrayList<>();
-
-                for (Player player : players) {
-                    ids.add(player.getId());
-                    names.add(player.getName());
-                    handSizes.add(Integer.toString(player.getHandSize()));
-                }
-
-                for (Player player : players) {
-                    if (player.getId().startsWith("client-")) {
-                        if (!botIds.contains(player.getId())) {
-                            int clientId = -1;
-                            boolean parsed = false;
-
-                            try {
-                                clientId = Integer.parseInt(player.getId().substring("client-".length()));
-                                parsed = true;
-                            } catch (NumberFormatException exception) {
-                                parsed = false;
-                            }
-
-                            if (parsed) {
-                                List<String> cardIds = new ArrayList<>();
-                                List<String> colors = new ArrayList<>();
-                                List<String> types = new ArrayList<>();
-
-                                for (Card card : player.getHand()) {
-                                    cardIds.add(card.getId());
-                                    colors.add(card.getColor().name());
-                                    types.add(card.getType().name());
-                                }
-
-                                GameStateMessage state = new GameStateMessage(
-                                        player.getId(), player.getName(),
-                                        top.getId(),
-                                        top.getColor().name(),
-                                        top.getType().name(),
-                                        gameEngine.getCurrentColor().name(),
-                                        players.indexOf(current),
-                                        ids,
-                                        handSizes,
-                                        gameFinished,
-                                        null,
-                                        cardIds,
-                                        colors,
-                                        types
-                                );
-
-                                try {
-                                    hostServer.sendToClient(clientId, state);
-                                } catch (IOException exception) {
-                                    System.err.println("Could not send game state to client " + clientId + ": " + exception.getMessage());
-                                }
-                            }
-                        }
-                    }
-                }
+        for (Map.Entry<Integer, GameStateMessage> entry : states.entrySet()) {
+            try {
+                hostServer.sendToClient(entry.getKey(), entry.getValue());
+            } catch (IOException exception) {
+                System.err.println("Could not send game state to client "
+                        + entry.getKey() + ": " + exception.getMessage());
             }
         }
     }
@@ -520,6 +487,7 @@ public class MultiplayerGameController {
             showMessage("Game Over", winner.getName() + " wins!");
         }
     }
+
     private void sendError(int clientId, String details) {
         try {
             hostServer.sendToClient(
@@ -533,26 +501,6 @@ public class MultiplayerGameController {
             );
         } catch (IOException exception) {
             System.err.println("Could not send error: " + exception.getMessage());
-        }
-    }
-
-    private void sendErrorForPlayer(
-            String playerId,
-            String details) {
-
-        if (playerId == null
-                || !playerId.startsWith("client-")) {
-            return;
-        }
-
-        try {
-            int clientId = Integer.parseInt(
-                    playerId.substring("client-".length())
-            );
-
-            sendError(clientId, details);
-        } catch (NumberFormatException ignored) {
-            // Ignore malformed player IDs.
         }
     }
 

@@ -12,7 +12,11 @@ public class NetworkResponse implements Serializable {
         JOIN_REJECTED,
         LOBBY_UPDATE,
         ERROR,
-        GAME_OVER, START_GAME
+        GAME_OVER,
+        START_GAME,
+
+        // The host closed the game on purpose (not a lost connection).
+        GAME_ENDED
     }
 
     private final ResponseType type;

@@ -1,4 +1,3 @@
-
 package uno.controller;
 
 import uno.model.Card;
@@ -36,6 +35,10 @@ public class ClientLobbyController {
 
         view.getLeaveButton().setOnAction(event -> leaveLobby());
 
+        // Closing the window with the X button disconnects cleanly (so the
+        // host turns this player into an AI) and shuts the program down.
+        stage.setOnCloseRequest(event -> quitProgram());
+
         Thread listenerThread = new Thread(this::listenForMessages);
         listenerThread.setDaemon(true);
         listenerThread.start();
@@ -66,6 +69,8 @@ public class ClientLobbyController {
                     handleGameStart();
                 } else if (response.getType() == NetworkResponse.ResponseType.LOBBY_UPDATE) {
                     updateLobby(response);
+                } else if (response.getType() == NetworkResponse.ResponseType.GAME_ENDED) {
+                    handleGameEnded(response);
                 } else if (response.getType() == NetworkResponse.ResponseType.GAME_OVER) {
                     if (response.getMessage() == null) {
                         showMessage("Game Over", "The game has ended.");
@@ -84,6 +89,21 @@ public class ClientLobbyController {
                 System.out.println("Received an unknown message format.");
             }
         }
+    }
+
+    /** The host closed the game on purpose: tell the player, go home. */
+    private void handleGameEnded(NetworkResponse response) {
+        // Stop listening first, so the closing socket is not reported
+        // as a lost connection.
+        active = false;
+
+        if (response.getMessage() == null) {
+            showMessage("Game Ended", "The host ended the game.");
+        } else {
+            showMessage("Game Ended", response.getMessage());
+        }
+
+        returnToMenu();
     }
 
     private void updateLobby(NetworkResponse message) {
@@ -123,7 +143,10 @@ public class ClientLobbyController {
 
                 gameView.setOnCardPlayed(this::requestPlayCard);
                 gameView.getDrawCardButton().setOnAction(event -> requestDrawCard());
-                gameView.getExitButton().setOnAction(event -> returnToMenu());
+
+                // Leaving closes the connection; the host then lets an AI
+                // take over this player's cards.
+                gameView.getExitButton().setOnAction(event -> leaveGame());
             }
 
             stage.getScene().setRoot(gameView.getRoot());
@@ -202,9 +225,12 @@ public class ClientLobbyController {
                 );
 
                 List<String> playerIds = message.getPlayerIds();
+                List<String> playerNames = message.getPlayerNames();
                 List<String> handSizes = message.getPlayerHandSizes();
 
-                if (playerIds == null || handSizes == null || playerIds.size() != handSizes.size()) {
+                if (playerIds == null || playerNames == null || handSizes == null
+                        || playerIds.size() != handSizes.size()
+                        || playerIds.size() != playerNames.size()) {
                     throw new IllegalStateException("The host sent inconsistent player information.");
                 }
 
@@ -219,7 +245,7 @@ public class ClientLobbyController {
 
                 for (int i = 0; i < playerIds.size(); i++) {
                     if (i != myIndex) {
-                        opponentNames.add(playerIds.get(i));
+                        opponentNames.add(playerNames.get(i));
                         opponentHandSizes.add(handSizes.get(i));
                     }
                 }
@@ -229,10 +255,21 @@ public class ClientLobbyController {
                 boolean myTurn = (message.getCurrentPlayerIndex() == myIndex);
                 String turnMessage;
 
+                int currentIndex = message.getCurrentPlayerIndex();
+
                 if (myTurn) {
                     turnMessage = "Your Turn";
+                } else if (currentIndex >= 0 && currentIndex < playerNames.size()) {
+                    turnMessage = playerNames.get(currentIndex) + "'s Turn";
                 } else {
                     turnMessage = "Waiting for another player's turn";
+                }
+
+                // Put what just happened in front, e.g. "Ahmed played 7 - Blue".
+                String lastAction = message.getLastAction();
+
+                if (lastAction != null && !lastAction.isEmpty()) {
+                    turnMessage = lastAction + "  |  " + turnMessage;
                 }
 
                 gameView.updateGameInfo(
@@ -244,7 +281,7 @@ public class ClientLobbyController {
                 );
 
                 gameView.showHand(hand);
-                gameView.updateDrawPileCount(0);
+                gameView.updateDrawPileCount(message.getDrawPileSize());
                 gameView.setPlayerControlsEnabled(myTurn);
 
             } catch (RuntimeException exception) {
@@ -295,8 +332,39 @@ public class ClientLobbyController {
         returnToMenu();
     }
 
+    /** Leaves a running game after the player confirms. */
+    private void leaveGame() {
+        Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION);
+        confirmation.setTitle("Leave Game");
+        confirmation.setHeaderText("Leave this game?");
+        confirmation.setContentText(
+                "An AI will take over your cards.");
+
+        confirmation.showAndWait().ifPresent(response -> {
+            if (response == javafx.scene.control.ButtonType.OK) {
+                returnToMenu();
+            }
+        });
+    }
+
+    /** X button: disconnect, then shut the whole program down. */
+    private void quitProgram() {
+        active = false;
+
+        try {
+            connection.close();
+        } catch (IOException exception) {
+            System.err.println("Could not close the client connection:");
+            exception.printStackTrace();
+        }
+
+        Platform.exit();
+        System.exit(0); // makes sure no leftover java.exe stays running
+    }
+
     private void returnToMenu() {
         active = false;
+        stage.setOnCloseRequest(null); // back to normal window closing
 
         try {
             connection.close();
