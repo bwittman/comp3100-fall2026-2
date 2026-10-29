@@ -1,4 +1,3 @@
-
 package uno.controller;
 
 import javafx.application.Platform;
@@ -134,9 +133,11 @@ public class LobbyController {
 
         view.getStatusLabel().setText(
                 "Players: " + playerCount + "/"
-                        + lobbyManager.getMaxPlayers()
-                        + " | Open slots: "
-                        + lobbyManager.getAvailableSlots());
+                        + lobbyManager.getMaxPlayers());
+
+        view.getStartGameButton().setText(
+                "Start Game (" + playerCount + "/"
+                        + lobbyManager.getMaxPlayers() + ")");
 
         view.getAddAIButton().setDisable(lobbyManager.isFull());
         view.getStartGameButton().setDisable(!lobbyManager.canStart());

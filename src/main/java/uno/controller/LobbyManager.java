@@ -1,4 +1,3 @@
-
 package uno.controller;
 
 import java.util.ArrayList;
@@ -95,8 +94,49 @@ public class LobbyManager {
      * @return true if an AI player was removed; false otherwise
      */
     public synchronized boolean removeAI(String name) {
-        return players.removeIf(player ->
+        boolean removed = players.removeIf(player ->
                 player.isAI() && player.getName().equals(name));
+
+        if (removed) {
+            renumberAIs();
+        }
+
+        return removed;
+    }
+
+    /**
+     * Gives the AI players the names "AI 1", "AI 2", ... in the order they
+     * appear, so removing one and adding another never leaves the numbers
+     * out of order.
+     */
+    private void renumberAIs() {
+        int next = 1;
+
+        for (int i = 0; i < players.size(); i++) {
+            LobbyPlayer player = players.get(i);
+
+            if (player.isAI() && player.getName().matches("AI \\d+")) {
+                String newName;
+
+                do {
+                    newName = "AI " + next;
+                    next++;
+                } while (nameUsedByAnotherPlayer(newName, i));
+
+                players.set(i, new LobbyPlayer(
+                        newName, LobbyPlayer.PlayerType.AI, -1));
+            }
+        }
+    }
+
+    private boolean nameUsedByAnotherPlayer(String name, int ownIndex) {
+        for (int j = 0; j < players.size(); j++) {
+            if (j != ownIndex && players.get(j).getName().equalsIgnoreCase(name)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -158,12 +198,16 @@ public class LobbyManager {
     }
 
     /**
-     * Checks whether a player with the specified name already exists,
-     * ignoring leading and trailing whitespace and capitalization.
+     * Checks whether a name is already used by someone in the lobby
+     * (ignoring spaces at the ends and capitalization).
      *
      * @param name the player name to check
      * @return true if the name is already in use; false otherwise
      */
+    public synchronized boolean isNameTaken(String name) {
+        return hasName(name);
+    }
+
     private boolean hasName(String name) {
         String normalizedName = name.trim();
 

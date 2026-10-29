@@ -1,4 +1,3 @@
-
 package uno.controller;
 
 import java.io.IOException;
@@ -78,11 +77,13 @@ public class LobbyCoordinator {
             } else {
                 if (lobbyManager.isFull()) {
                     sendJoinRejected(clientId, "The lobby is full.");
+                } else if (lobbyManager.isNameTaken(name)) {
+                    sendJoinRejected(clientId, "That name is already in use. Please choose a different name.");
                 } else {
                     boolean added = lobbyManager.addHuman(name, clientId);
 
                     if (!added) {
-                        sendJoinRejected(clientId, "That name is already in use or the lobby is full.");
+                        sendJoinRejected(clientId, "Could not join the lobby. Please try again.");
                     } else {
                         try {
                             hostServer.sendToClient(
@@ -120,7 +121,7 @@ public class LobbyCoordinator {
     /**
      * Sends the current participant names and available capacity to clients.
      */
-   public synchronized void broadcastLobbyUpdate() {
+    public synchronized void broadcastLobbyUpdate() {
         List<String> names = lobbyManager.getPlayers()
                 .stream()
                 .map(LobbyPlayer::getName)
@@ -128,7 +129,7 @@ public class LobbyCoordinator {
 
         NetworkResponse update = new NetworkResponse(
                 NetworkResponse.ResponseType.LOBBY_UPDATE,
-                lobbyManager.getAvailableSlots() + " slots available",
+                "Players: " + names.size() + "/" + lobbyManager.getMaxPlayers(),
                 null,
                 names
         );
@@ -146,7 +147,7 @@ public class LobbyCoordinator {
      * @param clientId the ID of the client to notify
      * @param reason the reason the request was rejected
      */
-   private void sendJoinRejected(int clientId, String reason) {
+    private void sendJoinRejected(int clientId, String reason) {
         sendMessage(clientId, new NetworkResponse(
                 NetworkResponse.ResponseType.JOIN_REJECTED,
                 reason,
