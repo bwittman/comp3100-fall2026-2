@@ -47,6 +47,7 @@ public class GameView {
 
         // Top navigation.
         exitButton = new Button("< Exit Game");
+
         rulesButton = new Button("? Rules");
         rulesButton.setOnAction(event -> showRules());
 
@@ -75,7 +76,7 @@ public class GameView {
         playerScroll.setPrefHeight(112);
         playerScroll.getStyleClass().add("hand-scroll");
 
-        // Draw and discard piles.
+        // Draw pile.
         Label drawHeading = new Label("Draw Pile");
         drawHeading.getStyleClass().add("pile-label");
 
@@ -90,6 +91,7 @@ public class GameView {
         );
         drawArea.setAlignment(Pos.TOP_CENTER);
 
+        // Discard pile.
         Label discardHeading = new Label("Discard Pile");
         discardHeading.getStyleClass().add("pile-label");
 
@@ -110,6 +112,7 @@ public class GameView {
 
         // Active color and last action.
         Label colorHeading = new Label("Active Color:");
+
         activeColor = new Label("—");
         activeColor.getStyleClass().add("active-color-value");
 
@@ -235,6 +238,7 @@ public class GameView {
         if (playerNames == null
                 || handSizes == null
                 || playerNames.size() != handSizes.size()) {
+
             playerInfo.getChildren().add(
                     new Label("Player information unavailable")
             );
@@ -315,22 +319,40 @@ public class GameView {
 
     public Card.Color chooseWildColor() {
         Dialog<Card.Color> dialog = new Dialog<>();
-        dialog.setTitle("Choose a Color");
-        dialog.setHeaderText("Choose the active color.");
+        dialog.setTitle("Select Target Color");
+        dialog.setHeaderText("Select Target Color");
+        dialog.setResizable(false);
 
         if (root.getScene() != null) {
             dialog.initOwner(root.getScene().getWindow());
+
+            // Dialogs have their own scene.
+            dialog.getDialogPane().getStylesheets().addAll(
+                    root.getScene().getStylesheets()
+            );
         }
 
-        GridPane colors = new GridPane();
-        colors.setHgap(10);
-        colors.setVgap(10);
-        colors.setAlignment(Pos.CENTER);
+        dialog.getDialogPane().getStyleClass().add("color-picker");
 
-        colors.add(createColorButton(dialog, Card.Color.RED), 0, 0);
-        colors.add(createColorButton(dialog, Card.Color.BLUE), 1, 0);
-        colors.add(createColorButton(dialog, Card.Color.GREEN), 0, 1);
-        colors.add(createColorButton(dialog, Card.Color.YELLOW), 1, 1);
+        GridPane colors = new GridPane();
+        colors.getStyleClass().add("color-picker-grid");
+
+        colors.add(
+                createColorButton(dialog, Card.Color.RED),
+                0, 0
+        );
+        colors.add(
+                createColorButton(dialog, Card.Color.BLUE),
+                1, 0
+        );
+        colors.add(
+                createColorButton(dialog, Card.Color.YELLOW),
+                0, 1
+        );
+        colors.add(
+                createColorButton(dialog, Card.Color.GREEN),
+                1, 1
+        );
 
         dialog.getDialogPane().setContent(colors);
         dialog.getDialogPane().getButtonTypes().add(ButtonType.CANCEL);
@@ -344,7 +366,10 @@ public class GameView {
             Card.Color color) {
 
         Button button = new Button(color.name());
-        button.setPrefSize(100, 50);
+        button.getStyleClass().addAll(
+                "color-choice",
+                "card-" + color.name().toLowerCase(Locale.ROOT)
+        );
 
         button.setOnAction(event -> {
             dialog.setResult(color);
@@ -370,6 +395,7 @@ public class GameView {
         Alert rules = new Alert(Alert.AlertType.INFORMATION);
         rules.setTitle("UNO Rules");
         rules.setHeaderText("How to Play");
+
         rules.setContentText(
                 "Be the first player to empty your hand.\n\n"
                         + "Match the active color or the top card's number "
