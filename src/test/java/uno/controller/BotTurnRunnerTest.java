@@ -45,7 +45,7 @@ class BotTurnRunnerTest {
 
         String text = BotTurnRunner.takeTurn(engine, plays, bot);
 
-        assertEquals("Bot played 0 - " + capitalized(card.getColor()), text);
+        assertEquals("Bot played: 0 - " + capitalized(card.getColor()), text);
     }
 
     /** An AI that draws and plays the card is reported as "drew and played ...". */
@@ -59,7 +59,7 @@ class BotTurnRunnerTest {
 
         String text = BotTurnRunner.takeTurn(engine, drawsThenPlays, bot);
 
-        assertEquals("Bot drew and played 0 - " + capitalized(card.getColor()), text);
+        assertEquals("Bot drew and played: 0 - " + capitalized(card.getColor()), text);
     }
 
     /** An AI that only draws is reported as "drew a card". */
