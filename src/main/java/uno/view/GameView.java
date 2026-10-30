@@ -21,8 +21,16 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class GameView {
+
+    private static final Pattern PLAYED_CARD_MESSAGE = Pattern.compile(
+            "^.+ (?:drew and )?played: "
+                    + "(?:[0-9]|Skip|Reverse|Draw 2|Wild|Wild Draw 4)"
+                    + " - (Red|Blue|Green|Yellow)$"
+    );
 
     private final VBox root;
     private final Button exitButton;
@@ -58,7 +66,7 @@ public class GameView {
         // Top navigation stays visible outside the scrolling content.
         exitButton = new Button("< Exit Game");
 
-        rulesButton = new Button("? Rules");
+        rulesButton = new Button("[?] Rules");
         rulesButton.setOnAction(event -> showRules());
 
         Region topSpacer = new Region();
@@ -140,8 +148,9 @@ public class GameView {
         HBox piles = new HBox(65, drawArea, discardArea);
         piles.setAlignment(Pos.TOP_CENTER);
 
-        // Active color and last action.
+        // Only the color name is colored in this row.
         Label colorHeading = new Label("Active Color:");
+        colorHeading.getStyleClass().add("active-color-heading");
 
         activeColor = new Label("\u2014");
         activeColor.getStyleClass().add("active-color-value");
@@ -205,7 +214,7 @@ public class GameView {
         handArea.setMinHeight(Region.USE_PREF_SIZE);
         handArea.getStyleClass().add("game-hand-area");
 
-        // Scroll the game content vertically when the window is too short.
+        // Scroll vertically when the window is too short.
         VBox content = new VBox(
                 14, playersArea, gameArea, handArea
         );
@@ -258,7 +267,7 @@ public class GameView {
             String message) {
 
         handLabel.setText("Your Hand (" + playerName + ")");
-        actionMessage.setText(message);
+        updateActionBanner(message);
 
         if (topCard != null) {
             discardPile.setText(getCardText(topCard));
@@ -282,7 +291,7 @@ public class GameView {
         if (colorText == null || colorText.isBlank()) {
             activeColor.setText("\u2014");
         } else {
-            String color = colorText.toLowerCase(Locale.ROOT);
+            String color = colorText.trim().toLowerCase(Locale.ROOT);
 
             activeColor.setText(
                     color.substring(0, 1).toUpperCase(Locale.ROOT)
@@ -291,6 +300,31 @@ public class GameView {
 
             activeColorStyle = "color-" + color;
             activeColor.getStyleClass().add(activeColorStyle);
+        }
+    }
+
+    /**
+     * Uses the played card's displayed color for the action text.
+     * Wild messages already contain the chosen color.
+     * Drawing, passing, and other messages use neutral text.
+     */
+    private void updateActionBanner(String message) {
+        String text = message == null ? "" : message.trim();
+        actionMessage.setText(text);
+
+        // Remove the previous action's color before showing a new one.
+        actionMessage.getStyleClass().removeAll(
+                "color-red",
+                "color-blue",
+                "color-green",
+                "color-yellow"
+        );
+
+        Matcher matcher = PLAYED_CARD_MESSAGE.matcher(text);
+
+        if (matcher.matches()) {
+            String color = matcher.group(1).toLowerCase(Locale.ROOT);
+            actionMessage.getStyleClass().add("color-" + color);
         }
     }
 
@@ -377,18 +411,6 @@ public class GameView {
                             i == currentPlayerIndex
                     )
             );
-        }
-
-        if (playerNames.size() > 1) {
-            directionLabel.setText(
-                    reverse
-                            ? "Turn order: left \u2190"
-                            + "  |  First player wraps to last"
-                            : "Turn order: right \u2192"
-                            + "  |  Last player wraps to first"
-            );
-            directionLabel.setVisible(true);
-            directionLabel.setManaged(true);
         }
     }
 

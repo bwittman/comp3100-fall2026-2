@@ -192,16 +192,34 @@
     -fx-opacity: 0.7;
 }
 
-/* Apply this class only to unplayable hand cards. */
-.button.card-disabled,
-.button.card-disabled:hover,
-.button.card-disabled:pressed,
-.button.card-disabled:disabled {
-    -fx-background-color: #E5E7EB;
-    -fx-text-fill: #6B7280;
-    -fx-border-color: #9CA3AF;
+/* Unplayable hand cards keep muted versions of their colors. */
+.game-hand-cards .button.card-disabled {
+    -fx-border-color: #94A3B8;
     -fx-border-style: dashed;
+    -fx-text-fill: #334155;
     -fx-opacity: 1;
+    -fx-cursor: default;
+}
+
+.game-hand-cards .button.card-disabled.card-red {
+    -fx-background-color: #D99494;
+}
+
+.game-hand-cards .button.card-disabled.card-blue {
+    -fx-background-color: #91B5D5;
+}
+
+.game-hand-cards .button.card-disabled.card-green {
+    -fx-background-color: #9CBE9E;
+}
+
+.game-hand-cards .button.card-disabled.card-yellow {
+    -fx-background-color: #DED397;
+}
+
+.game-hand-cards .button.card-disabled.card-wild {
+    -fx-background-color: #737780;
+    -fx-text-fill: white;
 }
 
 /* The discard is disabled for interaction but keeps its colors. */
@@ -246,15 +264,6 @@
     -fx-text-fill: #172033;
 }
 
-.action-banner {
-    -fx-background-color: #EFF6FF;
-    -fx-text-fill: #172033;
-    -fx-background-radius: 12px;
-    -fx-padding: 10px 18px;
-    -fx-font-weight: bold;
-    -fx-alignment: center;
-}
-
 .active-color-label {
     -fx-font-size: 13px;
     -fx-text-fill: #334155;
@@ -263,8 +272,35 @@
     -fx-padding: 5px 12px;
 }
 
-/* Colored text, including the active color name. */
-.color-red {
+.active-color-heading {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #172033;
+}
+
+.active-color-value {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+}
+
+.action-banner {
+    -fx-background-color: #EFF6FF;
+    -fx-background-radius: 24px;
+    -fx-border-color: #34404D;
+    -fx-border-width: 2px;
+    -fx-border-radius: 24px;
+    -fx-text-fill: #172033;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-padding: 10px 18px;
+    -fx-alignment: center;
+    -fx-text-alignment: center;
+}
+
+/* Shared text colors, including active color and played-card messages. */
+.color-red,
+.active-color-value.color-red,
+.action-banner.color-red {
     -fx-text-fill: #C62828;
 }
 
@@ -272,16 +308,25 @@
     -fx-text-fill: #1565C0;
 }
 
-.color-green {
+.active-color-value.color-blue,
+.action-banner.color-blue {
+    -fx-text-fill: #2563EB;
+}
+
+.color-green,
+.active-color-value.color-green,
+.action-banner.color-green {
     -fx-text-fill: #2E7D32;
 }
 
-.color-yellow {
+.color-yellow,
+.active-color-value.color-yellow,
+.action-banner.color-yellow {
     -fx-text-fill: #947000;
 }
 
 /* =========================================
-   Hand scrolling
+   Scrolling
    ========================================= */
 
 .hand-scroll {
@@ -322,10 +367,8 @@
     -fx-alignment: center;
     -fx-padding: 32px;
     -fx-max-width: 480px;
-
     -fx-background-color: white;
     -fx-background-radius: 12px;
-
     -fx-border-color: #3B4658;
     -fx-border-width: 1.5px;
     -fx-border-radius: 12px;
@@ -465,10 +508,6 @@
     -fx-font-size: 20px;
 }
 
-.menu-footer {
-    -fx-padding: 16px 0 0 0;
-}
-
 /* =========================================
    Join Game setup
    ========================================= */
@@ -478,10 +517,8 @@
     -fx-alignment: center;
     -fx-padding: 32px;
     -fx-max-width: 480px;
-
     -fx-background-color: white;
     -fx-background-radius: 12px;
-
     -fx-border-color: #3B4658;
     -fx-border-width: 1.5px;
     -fx-border-radius: 12px;
@@ -522,6 +559,7 @@
     -fx-text-alignment: center;
     -fx-min-height: 36px;
 }
+
 /* =========================================
    Client lobby
    ========================================= */
@@ -531,6 +569,7 @@
     -fx-font-weight: bold;
     -fx-text-fill: #64748B;
 }
+
 /* =========================================
    Game screen
    ========================================= */
@@ -555,15 +594,6 @@
     -fx-padding: 8px 20px;
 }
 
-.active-color-value {
-    -fx-font-size: 16px;
-    -fx-font-weight: bold;
-}
-
-.action-banner {
-    -fx-text-alignment: center;
-}
-
 .game-hand-area {
     -fx-padding: 12px;
     -fx-background-color: #F8FAFC;
@@ -576,10 +606,6 @@
     -fx-padding: 4px;
 }
 
-/* Keep cards readable while waiting for another player's turn. */
-.game-hand-cards .button:disabled {
-    -fx-opacity: 0.65;
-}
 /* =========================================
    Color picker
    ========================================= */
@@ -623,6 +649,7 @@
 .button.color-choice:pressed {
     -fx-opacity: 0.7;
 }
+
 /* =========================================
    Match results
    ========================================= */
@@ -687,38 +714,4 @@
 
 .results-bottom-bar {
     -fx-padding: 16px 0 0 0;
-}
-/* Keep unplayable hand cards readable without extra fading. */
-.game-hand-cards .button.card-disabled:disabled {
-    -fx-opacity: 1;
-    -fx-cursor: default;
-}
-/* Unplayable cards retain a muted version of their original color. */
-.game-hand-cards .button.card-disabled {
-    -fx-border-color: #94A3B8;
-    -fx-border-style: dashed;
-    -fx-text-fill: #334155;
-    -fx-opacity: 1;
-    -fx-cursor: default;
-}
-
-.game-hand-cards .button.card-disabled.card-red {
-    -fx-background-color: #D99494;
-}
-
-.game-hand-cards .button.card-disabled.card-blue {
-    -fx-background-color: #91B5D5;
-}
-
-.game-hand-cards .button.card-disabled.card-green {
-    -fx-background-color: #9CBE9E;
-}
-
-.game-hand-cards .button.card-disabled.card-yellow {
-    -fx-background-color: #DED397;
-}
-
-.game-hand-cards .button.card-disabled.card-wild {
-    -fx-background-color: #737780;
-    -fx-text-fill: white;
 }

@@ -14,18 +14,16 @@ final class BotTurnRunner {
     }
 
     /**
-     * Runs one AI turn. If the strategy fails (for example no cards are
-     * left to draw) the turn is passed instead of freezing the game.
+     * Runs one AI turn. If the strategy fails, the turn is passed
+     * instead of freezing the game.
      *
-     * @return a short description such as "Bot 1 played 7 - Blue"
+     * @return a short description such as "Bot 1 played: 7 - Blue"
      */
     static String takeTurn(
             GameEngine gameEngine,
             BotStrategy strategy,
             Player bot) {
 
-        // Remember the situation before the bot acts, so we can tell
-        // everyone afterwards what it did.
         Card topBefore = gameEngine.getTopDiscardCard();
         int handBefore = bot.getHandSize();
         String botName = bot.getName();
@@ -41,14 +39,15 @@ final class BotTurnRunner {
         Card topAfter = gameEngine.getTopDiscardCard();
 
         if (topAfter != topBefore) {
-            // A card was played. If the hand did not shrink, the bot drew
-            // a card first and then played it.
-            String how = bot.getHandSize() == handBefore
-                    ? " drew and played "
-                    : " played ";
+            // An unchanged hand size means the bot drew and then played.
+            boolean drawnFirst = bot.getHandSize() == handBefore;
 
-            return botName + how
-                    + CardText.describe(topAfter, gameEngine.getCurrentColor());
+            return CardText.played(
+                    botName,
+                    topAfter,
+                    gameEngine.getCurrentColor(),
+                    drawnFirst
+            );
         }
 
         if (bot.getHandSize() > handBefore) {

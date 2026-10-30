@@ -46,13 +46,12 @@ public class JoinGameView {
         ipField.setPromptText("Host IP or localhost");
         ipField.getStyleClass().add("join-setup-field");
 
-        // The controller currently connects through port 5000.
+        // Retained for controller compatibility, but not displayed.
         portField = new TextField("5000");
         portField.setEditable(false);
         portField.setFocusTraversable(false);
-        portField.getStyleClass().addAll(
-                "join-setup-field", "field-readonly"
-        );
+        portField.setVisible(false);
+        portField.setManaged(false);
 
         Label nameLabel = new Label("Player Name:");
         nameLabel.setLabelFor(nameField);
@@ -60,17 +59,11 @@ public class JoinGameView {
         Label ipLabel = new Label("Host IP:");
         ipLabel.setLabelFor(ipField);
 
-        Label portLabel = new Label("Port:");
-        portLabel.setLabelFor(portField);
-
         fields.add(nameLabel, 0, 0);
         fields.add(nameField, 1, 0);
 
         fields.add(ipLabel, 0, 1);
         fields.add(ipField, 1, 1);
-
-        fields.add(portLabel, 0, 2);
-        fields.add(portField, 1, 2);
 
         backButton = new Button("Cancel");
         backButton.getStyleClass().add("join-setup-button");

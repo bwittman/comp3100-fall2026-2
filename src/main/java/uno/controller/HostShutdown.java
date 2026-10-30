@@ -45,8 +45,8 @@ final class HostShutdown {
         confirmation.setTitle("Exit Game");
         confirmation.setHeaderText("End the game for everyone?");
         confirmation.setContentText(
-                "The server will stop and all players will be sent "
-                        + "back to the main menu.");
+                "The current game will end and all players will return "
+                        + "to the main menu.");
 
         confirmation.showAndWait().ifPresent(response -> {
             if (response == javafx.scene.control.ButtonType.OK) {

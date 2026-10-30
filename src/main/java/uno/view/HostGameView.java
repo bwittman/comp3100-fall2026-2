@@ -41,13 +41,12 @@ public class HostGameView {
         playerNameField.setPromptText("Enter your name");
         playerNameField.getStyleClass().add("host-setup-field");
 
-        // The controller currently uses port 5000.
+        // Retained for controller compatibility, but not displayed.
         portField = new TextField("5000");
         portField.setEditable(false);
         portField.setFocusTraversable(false);
-        portField.getStyleClass().addAll(
-                "host-setup-field", "field-readonly"
-        );
+        portField.setVisible(false);
+        portField.setManaged(false);
 
         maxPlayersField = new TextField("6");
         maxPlayersField.getStyleClass().add("host-setup-field");
@@ -55,20 +54,14 @@ public class HostGameView {
         Label playerNameLabel = new Label("Player Name:");
         playerNameLabel.setLabelFor(playerNameField);
 
-        Label portLabel = new Label("Port:");
-        portLabel.setLabelFor(portField);
-
         Label maxPlayersLabel = new Label("Max Players:");
         maxPlayersLabel.setLabelFor(maxPlayersField);
 
         fields.add(playerNameLabel, 0, 0);
         fields.add(playerNameField, 1, 0);
 
-        fields.add(portLabel, 0, 1);
-        fields.add(portField, 1, 1);
-
-        fields.add(maxPlayersLabel, 0, 2);
-        fields.add(maxPlayersField, 1, 2);
+        fields.add(maxPlayersLabel, 0, 1);
+        fields.add(maxPlayersField, 1, 1);
 
         cancelButton = new Button("Cancel");
         cancelButton.getStyleClass().add("host-setup-button");

@@ -32,7 +32,6 @@ public class MultiplayerGameController {
     private final HostShutdown shutdown;
     private final Runnable returnToLobbyAction;
 
-    // AI players from the lobby are controlled by the host.
     private final Set<String> botIds = new HashSet<>();
     private final BotStrategy botStrategy = new SimpleBotStrategy();
     private final PauseTransition botDelay =
@@ -43,7 +42,7 @@ public class MultiplayerGameController {
 
     private String lastAction = "";
 
-    // Only this card may be played after drawing.
+    // After drawing, only this card may be played.
     // Pressing Draw again keeps it and passes.
     private Card drawnCard = null;
 
@@ -205,7 +204,6 @@ public class MultiplayerGameController {
 
     /** Called on a socket thread when a client disconnects. */
     private void handleClientDisconnect(int clientId) {
-        // Remove them from the next lobby even if the match has ended.
         lobbyManager.removeHuman(clientId);
 
         Platform.runLater(() -> processClientDisconnect(clientId));
@@ -308,9 +306,12 @@ public class MultiplayerGameController {
         boolean playedDrawnCard = card == drawnCard;
         drawnCard = null;
 
-        lastAction = player.getName()
-                + (playedDrawnCard ? " drew and played " : " played ")
-                + CardText.describe(card, chosenColor);
+        lastAction = CardText.played(
+                player.getName(),
+                card,
+                chosenColor,
+                playedDrawnCard
+        );
 
         if (player.getHandSize() == 0) {
             finishGame(player);
@@ -355,12 +356,11 @@ public class MultiplayerGameController {
                 return;
             }
 
+            lastAction = current.getName() + " drew a card";
+
             if (gameEngine.canPlayCard(drawn)) {
                 drawnCard = drawn;
-                lastAction = current.getName()
-                        + " drew a card and may play it";
             } else {
-                lastAction = current.getName() + " drew a card";
                 gameEngine.nextTurn();
             }
         }
@@ -420,23 +420,16 @@ public class MultiplayerGameController {
             );
         }
 
-        String turnMessage = gameFinished
-                ? "Game Over"
-                : current == null
-                ? "Waiting for players"
-                : current == host
-                ? "Your Turn"
-                : current.getName() + "'s Turn";
-
+        // The banner shows only the last action.
+        // The highlighted player box indicates whose turn it is.
         gameView.updateGameInfo(
                 host.getName(),
                 0,
                 gameEngine.getTopDiscardCard(),
                 gameEngine.getCurrentColor().name(),
-                CardText.withLastAction(lastAction, turnMessage)
+                CardText.actionBanner(lastAction)
         );
 
-        // Keep every player in engine order.
         List<Player> players = gameEngine.getPlayers();
         List<String> playerNames = new ArrayList<>();
         List<String> handSizes = new ArrayList<>();
@@ -454,7 +447,6 @@ public class MultiplayerGameController {
                 gameEngine.getTurnDirection()
         );
 
-        // Use the same playability checks as the client message builder.
         List<String> playableCardIds =
                 GameStateBuilder.getPlayableCardIds(
                         gameEngine,
@@ -502,7 +494,6 @@ public class MultiplayerGameController {
         botDelay.stop();
         drawnCard = null;
 
-        // Winner first, then remaining players by fewest cards left.
         List<Player> rankedPlayers =
                 new ArrayList<>(gameEngine.getPlayers());
 

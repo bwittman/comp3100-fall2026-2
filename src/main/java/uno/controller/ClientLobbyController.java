@@ -160,10 +160,7 @@ public class ClientLobbyController {
                     }
                 }
 
-                Label playerLabel = new Label(
-                        "Player " + (i + 1) + ": " + description
-                );
-
+                Label playerLabel = new Label(description);
                 view.getPlayerList().getChildren().add(playerLabel);
             }
         }
@@ -200,7 +197,7 @@ public class ClientLobbyController {
                         0,
                         new Card(Card.Color.RED, Card.Type.ZERO),
                         "RED",
-                        "Waiting for game state from host..."
+                        "Starting game..."
                 );
 
                 gameView.showHand(
@@ -347,7 +344,7 @@ public class ClientLobbyController {
             boolean gameOver = message.isGameFinished();
             boolean myTurn = !gameOver && currentIndex == myIndex;
 
-            // Include every player in the host's seating order.
+            // The highlighted player box indicates whose turn it is.
             gameView.updatePlayerTurnOrder(
                     playerNames,
                     handSizes,
@@ -356,34 +353,15 @@ public class ClientLobbyController {
                     message.getTurnDirection()
             );
 
-            String turnMessage;
-
-            if (gameOver) {
-                turnMessage = "Game Over";
-            } else if (myTurn) {
-                turnMessage = "Your Turn";
-            } else if (currentIndex >= 0
-                    && currentIndex < playerNames.size()) {
-                turnMessage = playerNames.get(currentIndex) + "'s Turn";
-            } else {
-                turnMessage = "Waiting for another player's turn";
-            }
-
-            String lastAction = message.getLastAction();
-
-            if (lastAction != null && !lastAction.isEmpty()) {
-                turnMessage = lastAction + "  |  " + turnMessage;
-            }
-
+            // Show only the last action, without repeating turn information.
             gameView.updateGameInfo(
                     message.getTargetPlayerName(),
                     0,
                     topCard,
                     message.getCurrentColor(),
-                    turnMessage
+                    CardText.actionBanner(message.getLastAction())
             );
 
-            // The host determines which individual cards may be played.
             gameView.showHand(hand, message.getPlayableCardIds());
             gameView.updateDrawPileCount(message.getDrawPileSize());
             gameView.setPlayerControlsEnabled(myTurn);

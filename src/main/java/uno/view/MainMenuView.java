@@ -31,8 +31,8 @@ public class MainMenuView {
         VBox.setVgrow(layout, Priority.ALWAYS);
 
         // Top-left Rules and top-right Exit.
-        rulesButton = new Button("? Rules");
-        exitButton = new Button("X Exit");
+        rulesButton = new Button("[?] Rules");
+        exitButton = new Button("[X] Exit");
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
@@ -56,19 +56,6 @@ public class MainMenuView {
         VBox center = new VBox(20, title, hostButton, joinButton);
         center.setAlignment(Pos.CENTER);
         layout.setCenter(center);
-
-        // JavaFX version in the bottom-left corner.
-        String version = System.getProperty(
-                "javafx.version", "unknown"
-        );
-
-        Label versionLabel = new Label("JavaFX " + version);
-        versionLabel.getStyleClass().add("secondary-label");
-
-        HBox footer = new HBox(versionLabel);
-        footer.setAlignment(Pos.BOTTOM_LEFT);
-        footer.getStyleClass().add("menu-footer");
-        layout.setBottom(footer);
 
         root.getChildren().add(layout);
 

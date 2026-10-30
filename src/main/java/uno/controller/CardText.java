@@ -2,8 +2,10 @@ package uno.controller;
 
 import uno.model.Card;
 
+import java.util.Locale;
+
 /**
- * Turns cards and game events into the short texts shown on the screens.
+ * Turns cards and game events into short display text.
  */
 final class CardText {
 
@@ -11,10 +13,7 @@ final class CardText {
     }
 
     /**
-     * Describes a card the way the design document shows it,
-     * e.g. "7 - Blue", "Skip - Red", "Wild - Green" (chosen color).
-     *
-     * @param chosenColor the color picked for a Wild card (may be null)
+     * Describes a card, for example "7 - Blue" or "Wild - Green".
      */
     static String describe(Card card, Card.Color chosenColor) {
         String value;
@@ -49,23 +48,48 @@ final class CardText {
         }
 
         String name = color.name();
-        return value + " - " + name.charAt(0) + name.substring(1).toLowerCase();
+
+        return value + " - "
+                + name.charAt(0)
+                + name.substring(1).toLowerCase(Locale.ROOT);
     }
 
-    /** Puts the last action in front of the turn text for the status line. */
-    static String withLastAction(String action, String turnText) {
-        if (action == null || action.isEmpty()) {
-            return turnText;
+    /**
+     * Formats a played-card announcement for humans and AI.
+     */
+    static String played(
+            String playerName,
+            Card card,
+            Card.Color chosenColor,
+            boolean drawnFirst) {
+
+        return playerName
+                + (drawnFirst ? " drew and played: " : " played: ")
+                + describe(card, chosenColor);
+    }
+
+    /**
+     * Shows only the last action.
+     * The highlighted player box indicates whose turn it is.
+     */
+    static String actionBanner(String action) {
+        if (action == null || action.isBlank()) {
+            return "Game started";
         }
 
-        return action + "  |  " + turnText;
+        return action;
+    }
+
+    /**
+     * Keeps existing controller calls working while using
+     * the new action-only banner.
+     */
+    static String withLastAction(String action, String turnText) {
+        return actionBanner(action);
     }
 
     /**
      * Reads the color a player chose for a Wild card.
-     *
-     * @throws IllegalArgumentException if it is missing, not a color,
-     *                                  or WILD itself
      */
     static Card.Color parseWildColor(String name) {
         if (name == null || name.isBlank()) {
@@ -77,7 +101,8 @@ final class CardText {
 
         try {
             color = Card.Color.valueOf(
-                    name.trim().toUpperCase(java.util.Locale.ROOT));
+                    name.trim().toUpperCase(Locale.ROOT)
+            );
         } catch (IllegalArgumentException exception) {
             throw new IllegalArgumentException(
                     "Invalid color. Choose RED, BLUE, GREEN, or YELLOW.");

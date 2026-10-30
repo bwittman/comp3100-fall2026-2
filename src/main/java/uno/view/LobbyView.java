@@ -37,10 +37,9 @@ public class LobbyView {
         root = new BorderPane();
         root.getStyleClass().addAll("screen", "lobby-screen");
 
-        // Connection information.
+        // Show the host address without displaying the port.
         hostInfoLabel = new Label(
                 "Lobby     |     Host IP: " + hostIP
-                        + "     |     Port: " + port
         );
 
         hostInfoLabel.setMaxWidth(Double.MAX_VALUE);
