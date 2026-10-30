@@ -1,4 +1,3 @@
-
 package uno.model;
 
 import java.util.ArrayList;
@@ -155,6 +154,14 @@ public class GameEngine {
 
     public void reverseDirection() {
         turnDirection *= -1;
+    }
+
+    /**
+     * Returns 1 for forward order or -1 for reverse order
+     * through the player list.
+     */
+    public int getTurnDirection() {
+        return turnDirection;
     }
 
     public boolean canPlayCard(Card card) {

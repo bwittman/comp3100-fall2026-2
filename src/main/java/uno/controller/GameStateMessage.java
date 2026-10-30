@@ -1,10 +1,10 @@
 package uno.controller;
 
 import java.io.Serializable;
-import java.util.ArrayList;
 import java.util.List;
 
 public class GameStateMessage implements Serializable {
+
     private static final long serialVersionUID = 1L;
 
     private final String topCardId;
@@ -12,77 +12,130 @@ public class GameStateMessage implements Serializable {
     private final String topCardType;
     private final String currentColor;
     private final int currentPlayerIndex;
+    private final int turnDirection;
+
     private final List<String> playerIds;
     private final List<String> playerHandSizes;
+
     private final boolean gameFinished;
     private final String winnerId;
     private final String targetPlayerId;
     private final String targetPlayerName;
 
-    // Client-specific private hand data
+    // Client-specific private hand data.
     private final List<String> handCardIds;
     private final List<String> handCardColors;
     private final List<String> handCardTypes;
 
-    // Shown on every screen: real names, what just happened, draw pile size
+    // Public information shown on every screen.
     private final List<String> playerNames;
     private final String lastAction;
     private final int drawPileSize;
 
+    /**
+     * Keeps existing constructor calls working.
+     * Defaults to forward turn order.
+     */
     public GameStateMessage(
-            String targetPlayerId, String targetPlayerName,
-            String topCardId, String topCardColor, String topCardType, String currentColor,
-            int currentPlayerIndex, List<String> playerIds, List<String> playerHandSizes,
-            boolean gameFinished, String winnerId,
-            List<String> handCardIds, List<String> handCardColors, List<String> handCardTypes,
-            List<String> playerNames, String lastAction, int drawPileSize) {
+            String targetPlayerId,
+            String targetPlayerName,
+            String topCardId,
+            String topCardColor,
+            String topCardType,
+            String currentColor,
+            int currentPlayerIndex,
+            List<String> playerIds,
+            List<String> playerHandSizes,
+            boolean gameFinished,
+            String winnerId,
+            List<String> handCardIds,
+            List<String> handCardColors,
+            List<String> handCardTypes,
+            List<String> playerNames,
+            String lastAction,
+            int drawPileSize) {
+
+        this(
+                targetPlayerId,
+                targetPlayerName,
+                topCardId,
+                topCardColor,
+                topCardType,
+                currentColor,
+                currentPlayerIndex,
+                playerIds,
+                playerHandSizes,
+                gameFinished,
+                winnerId,
+                handCardIds,
+                handCardColors,
+                handCardTypes,
+                playerNames,
+                lastAction,
+                drawPileSize,
+                1
+        );
+    }
+
+    /**
+     * Includes the authoritative turn direction from the host.
+     */
+    public GameStateMessage(
+            String targetPlayerId,
+            String targetPlayerName,
+            String topCardId,
+            String topCardColor,
+            String topCardType,
+            String currentColor,
+            int currentPlayerIndex,
+            List<String> playerIds,
+            List<String> playerHandSizes,
+            boolean gameFinished,
+            String winnerId,
+            List<String> handCardIds,
+            List<String> handCardColors,
+            List<String> handCardTypes,
+            List<String> playerNames,
+            String lastAction,
+            int drawPileSize,
+            int turnDirection) {
 
         this.topCardId = topCardId;
         this.topCardColor = topCardColor;
         this.topCardType = topCardType;
         this.currentColor = currentColor;
         this.currentPlayerIndex = currentPlayerIndex;
+        this.turnDirection = turnDirection < 0 ? -1 : 1;
+
         this.targetPlayerId = targetPlayerId;
         this.targetPlayerName = targetPlayerName;
 
-        if (playerIds == null) {
-            this.playerIds = List.copyOf(new ArrayList<>());
-        } else {
-            this.playerIds = List.copyOf(playerIds);
-        }
+        this.playerIds = playerIds == null
+                ? List.of()
+                : List.copyOf(playerIds);
 
-        if (playerHandSizes == null) {
-            this.playerHandSizes = List.copyOf(new ArrayList<>());
-        } else {
-            this.playerHandSizes = List.copyOf(playerHandSizes);
-        }
+        this.playerHandSizes = playerHandSizes == null
+                ? List.of()
+                : List.copyOf(playerHandSizes);
 
         this.gameFinished = gameFinished;
         this.winnerId = winnerId;
 
-        if (handCardIds == null) {
-            this.handCardIds = List.copyOf(new ArrayList<>());
-        } else {
-            this.handCardIds = List.copyOf(handCardIds);
-        }
+        this.handCardIds = handCardIds == null
+                ? List.of()
+                : List.copyOf(handCardIds);
 
-        if (handCardColors == null) {
-            this.handCardColors = List.copyOf(new ArrayList<>());
-        } else {
-            this.handCardColors = List.copyOf(handCardColors);
-        }
+        this.handCardColors = handCardColors == null
+                ? List.of()
+                : List.copyOf(handCardColors);
 
-        if (handCardTypes == null) {
-            this.handCardTypes = List.copyOf(new ArrayList<>());
-        } else {
-            this.handCardTypes = List.copyOf(handCardTypes);
-        }
+        this.handCardTypes = handCardTypes == null
+                ? List.of()
+                : List.copyOf(handCardTypes);
 
-        if (playerNames == null) {
-            this.playerNames = List.copyOf(new ArrayList<>());
-        } else {
-            this.playerNames = List.copyOf(playerNames);
-        }
+        this.playerNames = playerNames == null
+                ? List.of()
+                : List.copyOf(playerNames);
 
         this.lastAction = lastAction;
         this.drawPileSize = drawPileSize;
@@ -118,6 +171,11 @@ public class GameStateMessage implements Serializable {
 
     public int getCurrentPlayerIndex() {
         return currentPlayerIndex;
+    }
+
+    public int getTurnDirection() {
+        // Older serialized messages may have a default value of zero.
+        return turnDirection < 0 ? -1 : 1;
     }
 
     public List<String> getPlayerIds() {

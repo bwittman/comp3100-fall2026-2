@@ -41,11 +41,10 @@ public class MultiplayerGameController {
     private boolean gameFinished = false;
     private boolean returnedToLobby = false;
 
-    // What just happened, e.g. "Hussein played 7 - Blue".
     private String lastAction = "";
 
-    // The card the current player just drew and may still play.
-    // While set, only this card can be played; Draw again passes.
+    // Only this card may be played after drawing.
+    // Pressing Draw again keeps it and passes.
     private Card drawnCard = null;
 
     public MultiplayerGameController(
@@ -62,7 +61,6 @@ public class MultiplayerGameController {
         this.gameView = new GameView();
         this.shutdown = new HostShutdown(stage, hostServer, this::stopGame);
 
-        // Take over disconnect handling while the game runs.
         hostServer.setDisconnectHandler(this::handleClientDisconnect);
 
         initializePlayers();
@@ -72,9 +70,9 @@ public class MultiplayerGameController {
 
         botDelay.setOnFinished(event -> takeBotTurn());
 
-        // Exit Game and the window X button end the game for everyone.
         gameView.getExitButton().setOnAction(
-                event -> shutdown.confirmAndEnd());
+                event -> shutdown.confirmAndEnd()
+        );
         shutdown.installWindowCloseHandler();
 
         gameView.getDrawCardButton().setOnAction(event -> {
@@ -85,7 +83,6 @@ public class MultiplayerGameController {
             }
         });
 
-        // Connect the host's hand-card buttons to the game engine.
         gameView.setOnCardPlayed(card -> {
             Player host = playersById.get("host");
 
@@ -139,7 +136,7 @@ public class MultiplayerGameController {
     }
 
     /**
-     * Called on a socket thread. Game engine and UI work is handed
+     * Called on a socket thread. Hands game and UI work
      * over to the JavaFX thread.
      */
     private void handleClientMessage(int clientId, Object rawMessage) {
@@ -148,7 +145,6 @@ public class MultiplayerGameController {
 
     /** Runs on the JavaFX thread. */
     private void processClientMessage(int clientId, Object rawMessage) {
-        // Ignore work queued for this match after returning to the lobby.
         if (returnedToLobby) {
             return;
         }
@@ -202,23 +198,22 @@ public class MultiplayerGameController {
         }
     }
 
-    /** Stops everything that could still change the game. */
     private void stopGame() {
         gameFinished = true;
         botDelay.stop();
     }
 
-    /** Called on a socket thread when a client's connection drops. */
+    /** Called on a socket thread when a client disconnects. */
     private void handleClientDisconnect(int clientId) {
-        // Remove them from the next lobby, even if the match has ended.
+        // Remove them from the next lobby even if the match has ended.
         lobbyManager.removeHuman(clientId);
 
         Platform.runLater(() -> processClientDisconnect(clientId));
     }
 
     /**
-     * The player who left keeps their cards in the current match,
-     * but an AI plays them so the game never freezes.
+     * An AI takes over the disconnected player's cards
+     * for the remainder of the current match.
      */
     private void processClientDisconnect(int clientId) {
         if (gameFinished) {
@@ -300,7 +295,6 @@ public class MultiplayerGameController {
             );
         }
 
-        // Only change the game after validating the card and color.
         if (!gameEngine.playCard(card)) {
             throw new IllegalArgumentException(
                     "That card could not be played."
@@ -311,7 +305,7 @@ public class MultiplayerGameController {
             gameEngine.chooseColor(chosenColor);
         }
 
-        boolean playedDrawnCard = (card == drawnCard);
+        boolean playedDrawnCard = card == drawnCard;
         drawnCard = null;
 
         lastAction = player.getName()
@@ -342,7 +336,6 @@ public class MultiplayerGameController {
         }
 
         if (drawnCard != null) {
-            // Drawing again keeps the card and passes the turn.
             lastAction = current.getName() + " kept the card and passed";
             drawnCard = null;
             gameEngine.nextTurn();
@@ -352,7 +345,6 @@ public class MultiplayerGameController {
             try {
                 drawn = gameEngine.drawCard();
             } catch (IllegalStateException exception) {
-                // No cards are left anywhere: pass instead of crashing.
                 lastAction = current.getName()
                         + " could not draw (no cards left)";
                 gameEngine.nextTurn();
@@ -364,7 +356,6 @@ public class MultiplayerGameController {
             }
 
             if (gameEngine.canPlayCard(drawn)) {
-                // The player may still play the newly drawn card.
                 drawnCard = drawn;
                 lastAction = current.getName()
                         + " drew a card and may play it";
@@ -379,7 +370,6 @@ public class MultiplayerGameController {
         scheduleBotTurnIfNeeded();
     }
 
-    /** Starts the bot delay timer if the current player is an AI. */
     private void scheduleBotTurnIfNeeded() {
         if (gameFinished) {
             return;
@@ -392,7 +382,7 @@ public class MultiplayerGameController {
         }
     }
 
-    /** Lets the current AI player take one turn on the JavaFX thread. */
+    /** Lets the current AI take one turn on the JavaFX thread. */
     private void takeBotTurn() {
         if (gameFinished) {
             return;
@@ -404,7 +394,6 @@ public class MultiplayerGameController {
             return;
         }
 
-        // A player left while holding a drawn card: the AI starts fresh.
         drawnCard = null;
 
         lastAction = BotTurnRunner.takeTurn(gameEngine, botStrategy, bot);
@@ -418,8 +407,6 @@ public class MultiplayerGameController {
 
         refreshHostView();
         sendInitialStates();
-
-        // Skip, Reverse or a draw penalty can give another bot a turn.
         scheduleBotTurnIfNeeded();
     }
 
@@ -449,21 +436,23 @@ public class MultiplayerGameController {
                 CardText.withLastAction(lastAction, turnMessage)
         );
 
+        // Include everyone in engine order so the arrows and
+        // active-player index refer to the same list.
+        List<Player> players = gameEngine.getPlayers();
         List<String> playerNames = new ArrayList<>();
         List<String> handSizes = new ArrayList<>();
 
-        for (Player player : gameEngine.getPlayers()) {
-            if (player == host) {
-                continue;
-            }
-
+        for (Player player : players) {
             playerNames.add(player.getName());
             handSizes.add(Integer.toString(player.getHandSize()));
         }
 
-        gameView.updatePlayerCardCounts(
+        gameView.updatePlayerTurnOrder(
                 playerNames,
-                handSizes
+                handSizes,
+                gameFinished ? -1 : players.indexOf(current),
+                players.indexOf(host),
+                gameEngine.getTurnDirection()
         );
 
         gameView.showHand(host.getHand());
@@ -546,7 +535,6 @@ public class MultiplayerGameController {
                 ? "AI"
                 : "Human";
 
-        // Send the same final results to every connected client.
         hostServer.broadcast(
                 new MatchResultsMessage(
                         winner.getName(),
@@ -555,7 +543,6 @@ public class MultiplayerGameController {
                 )
         );
 
-        // Display the results on the host's screen.
         GameOverView resultsView = new GameOverView();
 
         resultsView.setResults(
@@ -564,12 +551,10 @@ public class MultiplayerGameController {
                 viewEntries
         );
 
-        // Reuse the existing shutdown flow to close the server safely.
         resultsView.getMainMenuButton().setOnAction(
                 event -> shutdown.confirmAndEnd()
         );
 
-        // Keep the server open and restore the existing lobby.
         resultsView.getReturnToLobbyButton().setOnAction(event -> {
             if (returnedToLobby) {
                 return;

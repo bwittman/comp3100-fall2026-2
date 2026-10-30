@@ -28,6 +28,7 @@ public class GameView {
     private final Button drawCardButton;
 
     private final HBox playerInfo;
+    private final Label directionLabel;
     private final Label activeColor;
     private final Label actionMessage;
     private final Label handLabel;
@@ -59,7 +60,7 @@ public class GameView {
         );
         topRow.setAlignment(Pos.CENTER);
 
-        // Opponent information.
+        // Players displayed in their original seating order.
         playerInfo = new HBox(10);
         playerInfo.setAlignment(Pos.CENTER);
 
@@ -75,6 +76,19 @@ public class GameView {
         playerScroll.setMinHeight(112);
         playerScroll.setPrefHeight(112);
         playerScroll.getStyleClass().add("hand-scroll");
+
+        directionLabel = new Label();
+        directionLabel.getStyleClass().add("secondary-label");
+        directionLabel.setWrapText(true);
+        directionLabel.setAlignment(Pos.CENTER);
+        directionLabel.setMaxWidth(Double.MAX_VALUE);
+        directionLabel.setVisible(false);
+        directionLabel.setManaged(false);
+
+        VBox playersArea = new VBox(
+                4, playerScroll, directionLabel
+        );
+        playersArea.setAlignment(Pos.CENTER);
 
         // Draw pile.
         Label drawHeading = new Label("Draw Pile");
@@ -113,7 +127,7 @@ public class GameView {
         // Active color and last action.
         Label colorHeading = new Label("Active Color:");
 
-        activeColor = new Label("—");
+        activeColor = new Label("\u2014");
         activeColor.getStyleClass().add("active-color-value");
 
         HBox colorRow = new HBox(
@@ -163,7 +177,7 @@ public class GameView {
 
         root.getChildren().addAll(
                 topRow,
-                playerScroll,
+                playersArea,
                 gameArea,
                 handArea
         );
@@ -215,7 +229,7 @@ public class GameView {
         }
 
         if (colorText == null || colorText.isBlank()) {
-            activeColor.setText("—");
+            activeColor.setText("\u2014");
         } else {
             String color = colorText.toLowerCase(Locale.ROOT);
 
@@ -229,16 +243,19 @@ public class GameView {
         }
     }
 
+    /**
+     * Retains compatibility with controllers that only supply
+     * names and hand sizes.
+     */
     public void updatePlayerCardCounts(
             List<String> playerNames,
             List<String> handSizes) {
 
         playerInfo.getChildren().clear();
+        directionLabel.setVisible(false);
+        directionLabel.setManaged(false);
 
-        if (playerNames == null
-                || handSizes == null
-                || playerNames.size() != handSizes.size()) {
-
+        if (!hasValidPlayerInformation(playerNames, handSizes)) {
             playerInfo.getChildren().add(
                     new Label("Player information unavailable")
             );
@@ -246,25 +263,132 @@ public class GameView {
         }
 
         for (int i = 0; i < playerNames.size(); i++) {
-            Label name = new Label(playerNames.get(i));
-            name.setWrapText(true);
-            name.setAlignment(Pos.CENTER);
-            name.setMaxWidth(Double.MAX_VALUE);
-            name.getStyleClass().add("game-player-name");
-
-            Label count = new Label(
-                    handSizes.get(i) + " cards"
+            playerInfo.getChildren().add(
+                    createPlayerBox(
+                            playerNames.get(i),
+                            handSizes.get(i),
+                            false
+                    )
             );
-            count.getStyleClass().add("secondary-label");
-
-            VBox playerBox = new VBox(6, name, count);
-            playerBox.setAlignment(Pos.CENTER);
-            playerBox.getStyleClass().addAll(
-                    "player-box", "game-player-box"
-            );
-
-            playerInfo.getChildren().add(playerBox);
         }
+    }
+
+    /**
+     * Displays every player, including the local player, in seating order.
+     *
+     * @param playerNames all player names in engine order
+     * @param handSizes card counts in the same order
+     * @param currentPlayerIndex index of the active player, or -1
+     * @param localPlayerIndex index of this window's player, or -1
+     * @param turnDirection 1 for forward order, -1 for reverse order
+     */
+    public void updatePlayerTurnOrder(
+            List<String> playerNames,
+            List<String> handSizes,
+            int currentPlayerIndex,
+            int localPlayerIndex,
+            int turnDirection) {
+
+        playerInfo.getChildren().clear();
+        directionLabel.setVisible(false);
+        directionLabel.setManaged(false);
+
+        if (!hasValidPlayerInformation(playerNames, handSizes)) {
+            playerInfo.getChildren().add(
+                    new Label("Player information unavailable")
+            );
+            return;
+        }
+
+        boolean reverse = turnDirection < 0;
+
+        for (int i = 0; i < playerNames.size(); i++) {
+            if (i > 0) {
+                Label arrow = new Label(
+                        reverse ? "\u2190" : "\u2192"
+                );
+                arrow.getStyleClass().addAll(
+                        "game-section-title", "color-blue"
+                );
+                arrow.setMinWidth(Region.USE_PREF_SIZE);
+                arrow.setAccessibleText(
+                        reverse
+                                ? "Turn order moves left"
+                                : "Turn order moves right"
+                );
+
+                playerInfo.getChildren().add(arrow);
+            }
+
+            String displayName = playerNames.get(i);
+
+            if (i == localPlayerIndex) {
+                displayName += " (You)";
+            }
+
+            playerInfo.getChildren().add(
+                    createPlayerBox(
+                            displayName,
+                            handSizes.get(i),
+                            i == currentPlayerIndex
+                    )
+            );
+        }
+
+        if (playerNames.size() > 1) {
+            directionLabel.setText(
+                    reverse
+                            ? "Turn order: left \u2190"
+                            + "  |  First player wraps to last"
+                            : "Turn order: right \u2192"
+                            + "  |  Last player wraps to first"
+            );
+            directionLabel.setVisible(true);
+            directionLabel.setManaged(true);
+        }
+    }
+
+    private boolean hasValidPlayerInformation(
+            List<String> playerNames,
+            List<String> handSizes) {
+
+        return playerNames != null
+                && handSizes != null
+                && playerNames.size() == handSizes.size();
+    }
+
+    private VBox createPlayerBox(
+            String playerName,
+            String handSize,
+            boolean active) {
+
+        Label name = new Label(playerName);
+        name.setWrapText(true);
+        name.setAlignment(Pos.CENTER);
+        name.setMaxWidth(Double.MAX_VALUE);
+        name.getStyleClass().add("game-player-name");
+
+        Label count = new Label(handSize + " cards");
+        count.getStyleClass().add("secondary-label");
+
+        VBox playerBox = new VBox(6, name, count);
+        playerBox.setAlignment(Pos.CENTER);
+        playerBox.setMinWidth(110);
+        playerBox.setPrefWidth(130);
+        playerBox.getStyleClass().addAll(
+                "player-box", "game-player-box"
+        );
+
+        if (active) {
+            playerBox.getStyleClass().add("player-box-active");
+        }
+
+        playerBox.setAccessibleText(
+                playerName + ", " + handSize + " cards"
+                        + (active ? ", current turn" : "")
+        );
+
+        return playerBox;
     }
 
     public void showHand(List<Card> cards) {

@@ -20,7 +20,7 @@ final class GameStateBuilder {
     }
 
     /**
-     * @return client id to the message for that client; empty if the game
+     * @return client ID to the message for that client; empty if the game
      *         has no top card yet. AI players and the host get no message.
      */
     static Map<Integer, GameStateMessage> buildForClients(
@@ -60,7 +60,8 @@ final class GameStateBuilder {
 
             try {
                 clientId = Integer.parseInt(
-                        player.getId().substring("client-".length()));
+                        player.getId().substring("client-".length())
+                );
             } catch (NumberFormatException exception) {
                 continue;
             }
@@ -76,7 +77,8 @@ final class GameStateBuilder {
             }
 
             states.put(clientId, new GameStateMessage(
-                    player.getId(), player.getName(),
+                    player.getId(),
+                    player.getName(),
                     top.getId(),
                     top.getColor().name(),
                     top.getType().name(),
@@ -91,7 +93,8 @@ final class GameStateBuilder {
                     types,
                     names,
                     lastAction,
-                    gameEngine.getDeckSize()
+                    gameEngine.getDeckSize(),
+                    gameEngine.getTurnDirection()
             ));
         }
 
