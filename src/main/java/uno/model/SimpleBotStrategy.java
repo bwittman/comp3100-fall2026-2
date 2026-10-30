@@ -19,11 +19,16 @@ public class SimpleBotStrategy implements BotStrategy {
 
         // Find the first legal card in the bot's hand.
         Card selectedCard = null;
-        for (Card card : bot.getHand()) {
+        int cardIndex = 0;
+
+        while (cardIndex < bot.getHand().size() && selectedCard == null) {
+            Card card = bot.getHand().get(cardIndex);
+
             if (game.canPlayCard(card)) {
                 selectedCard = card;
-                break;
             }
+
+            cardIndex++;
         }
 
         // Draw one card if the bot cannot play from its hand.

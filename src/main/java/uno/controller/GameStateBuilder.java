@@ -72,60 +72,61 @@ final class GameStateBuilder {
         }
 
         for (Player player : players) {
-            // Only connected human clients receive a message.
-            if (!player.getId().startsWith("client-")
-                    || botIds.contains(player.getId())) {
-                continue;
+            boolean humanClient = player.getId().startsWith("client-")
+                    && !botIds.contains(player.getId());
+
+            if (humanClient) {
+                Integer clientId = null;
+
+                try {
+                    clientId = Integer.parseInt(
+                            player.getId().substring("client-".length())
+                    );
+                } catch (NumberFormatException exception) {
+                    // Invalid client IDs do not receive a state message.
+                }
+
+                if (clientId != null) {
+                    List<String> cardIds = new ArrayList<>();
+                    List<String> colors = new ArrayList<>();
+                    List<String> types = new ArrayList<>();
+
+                    for (Card card : player.getHand()) {
+                        cardIds.add(card.getId());
+                        colors.add(card.getColor().name());
+                        types.add(card.getType().name());
+                    }
+
+                    List<String> playableCardIds = getPlayableCardIds(
+                            gameEngine,
+                            player,
+                            gameFinished,
+                            drawnCard
+                    );
+
+                    states.put(clientId, new GameStateMessage(
+                            player.getId(),
+                            player.getName(),
+                            top.getId(),
+                            top.getColor().name(),
+                            top.getType().name(),
+                            gameEngine.getCurrentColor().name(),
+                            players.indexOf(current),
+                            ids,
+                            handSizes,
+                            gameFinished,
+                            null,
+                            cardIds,
+                            colors,
+                            types,
+                            names,
+                            lastAction,
+                            gameEngine.getDeckSize(),
+                            gameEngine.getTurnDirection(),
+                            playableCardIds
+                    ));
+                }
             }
-
-            int clientId;
-
-            try {
-                clientId = Integer.parseInt(
-                        player.getId().substring("client-".length())
-                );
-            } catch (NumberFormatException exception) {
-                continue;
-            }
-
-            List<String> cardIds = new ArrayList<>();
-            List<String> colors = new ArrayList<>();
-            List<String> types = new ArrayList<>();
-
-            for (Card card : player.getHand()) {
-                cardIds.add(card.getId());
-                colors.add(card.getColor().name());
-                types.add(card.getType().name());
-            }
-
-            List<String> playableCardIds = getPlayableCardIds(
-                    gameEngine,
-                    player,
-                    gameFinished,
-                    drawnCard
-            );
-
-            states.put(clientId, new GameStateMessage(
-                    player.getId(),
-                    player.getName(),
-                    top.getId(),
-                    top.getColor().name(),
-                    top.getType().name(),
-                    gameEngine.getCurrentColor().name(),
-                    players.indexOf(current),
-                    ids,
-                    handSizes,
-                    gameFinished,
-                    null,
-                    cardIds,
-                    colors,
-                    types,
-                    names,
-                    lastAction,
-                    gameEngine.getDeckSize(),
-                    gameEngine.getTurnDirection(),
-                    playableCardIds
-            ));
         }
 
         return states;
@@ -150,12 +151,10 @@ final class GameStateBuilder {
         }
 
         for (Card card : player.getHand()) {
-            // After drawing, only that exact card may be played.
-            if (drawnCard != null && card != drawnCard) {
-                continue;
-            }
+            boolean allowedAfterDrawing =
+                    drawnCard == null || card == drawnCard;
 
-            if (gameEngine.canPlayCard(card)) {
+            if (allowedAfterDrawing && gameEngine.canPlayCard(card)) {
                 playableCardIds.add(card.getId());
             }
         }

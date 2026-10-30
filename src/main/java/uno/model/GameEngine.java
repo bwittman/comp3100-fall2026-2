@@ -223,17 +223,22 @@ public class GameEngine {
     }
 
     private void drawPenaltyCards(int count) {
-        for (int i = 0; i < count; i++) {
+        int cardsDrawn = 0;
+        boolean cardsAvailable = true;
+
+        while (cardsDrawn < count && cardsAvailable) {
             Card card = drawFromDeck();
 
             if (card == null) {
-                break;
-            }
+                cardsAvailable = false;
+            } else {
+                Player currentPlayer = getCurrentPlayer();
 
-            Player currentPlayer = getCurrentPlayer();
+                if (currentPlayer != null) {
+                    currentPlayer.addCard(card);
+                }
 
-            if (currentPlayer != null) {
-                currentPlayer.addCard(card);
+                cardsDrawn++;
             }
         }
     }

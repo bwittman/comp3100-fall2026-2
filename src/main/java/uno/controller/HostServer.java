@@ -88,18 +88,17 @@ public class HostServer {
                         System.out.println(
                                 "Connection rejected: lobby is full.");
                         clientSocket.close();
-                        continue;
+                    } else {
+                        int clientId = nextClientId.getAndIncrement();
+
+                        Thread clientThread = new Thread(
+                                () -> handleClient(clientId, clientSocket),
+                                "UNO-Client-" + clientId
+                        );
+
+                        clientThread.setDaemon(true);
+                        clientThread.start();
                     }
-
-                    int clientId = nextClientId.getAndIncrement();
-
-                    Thread clientThread = new Thread(
-                            () -> handleClient(clientId, clientSocket),
-                            "UNO-Client-" + clientId
-                    );
-
-                    clientThread.setDaemon(true);
-                    clientThread.start();
 
                 } catch (IOException e) {
                     if (running) {
@@ -227,11 +226,16 @@ public class HostServer {
         ClientHandler target = null;
 
         synchronized (clientLock) {
-            for (ClientHandler client : clients) {
+            int clientIndex = 0;
+
+            while (clientIndex < clients.size() && target == null) {
+                ClientHandler client = clients.get(clientIndex);
+
                 if (client.getClientId() == clientId) {
                     target = client;
-                    break;
                 }
+
+                clientIndex++;
             }
         }
 
@@ -290,11 +294,16 @@ public class HostServer {
         ClientHandler target = null;
 
         synchronized (clientLock) {
-            for (ClientHandler client : clients) {
+            int clientIndex = 0;
+
+            while (clientIndex < clients.size() && target == null) {
+                ClientHandler client = clients.get(clientIndex);
+
                 if (client.getClientId() == clientId) {
                     target = client;
-                    break;
                 }
+
+                clientIndex++;
             }
         }
 

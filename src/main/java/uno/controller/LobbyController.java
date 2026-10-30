@@ -93,16 +93,12 @@ public class LobbyController {
 
             String description;
 
-            switch (player.getType()) {
-                case HOST:
-                    description = player.getName() + " (Host / You)";
-                    break;
-                case AI:
-                    description = player.getName() + " (AI)";
-                    break;
-                default:
-                    description = player.getName() + " (Human)";
-                    break;
+            if (player.getType() == LobbyPlayer.PlayerType.HOST) {
+                description = player.getName() + " (Host / You)";
+            } else if (player.getType() == LobbyPlayer.PlayerType.AI) {
+                description = player.getName() + " (AI)";
+            } else {
+                description = player.getName() + " (Human)";
             }
 
             Label playerLabel = new Label(description);

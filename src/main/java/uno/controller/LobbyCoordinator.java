@@ -261,13 +261,19 @@ public class LobbyCoordinator {
      */
     public void kickPlayer(int clientId) throws IOException {
         boolean playerExists = false;
+        int playerIndex = 0;
 
-        for (LobbyPlayer player : lobbyManager.getPlayers()) {
+        List<LobbyPlayer> players = lobbyManager.getPlayers();
+
+        while (playerIndex < players.size() && !playerExists) {
+            LobbyPlayer player = players.get(playerIndex);
+
             if (player.getType() == LobbyPlayer.PlayerType.HUMAN
                     && player.getClientId() == clientId) {
                 playerExists = true;
-                break;
             }
+
+            playerIndex++;
         }
 
         if (!playerExists) {
@@ -275,14 +281,11 @@ public class LobbyCoordinator {
                     "The selected human player is no longer in the lobby.");
         }
 
-        // Remove the player from the lobby's authoritative player list.
         lobbyManager.removeHuman(clientId);
 
         try {
-            // Closing the socket causes HostServer to clean up the connection.
             hostServer.disconnectClient(clientId);
         } finally {
-            // Keep the host and remaining clients in sync.
             broadcastLobbyUpdate();
         }
     }
