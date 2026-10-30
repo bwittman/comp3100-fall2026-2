@@ -153,7 +153,9 @@ public class ClientLobbyController {
                 } else if (playerTypes != null && i < playerTypes.size()) {
                     String type = playerTypes.get(i);
 
-                    if ("AI".equals(type)) {
+                    if ("Host".equals(type)) {
+                        description += " (Host)";
+                    } else if ("AI".equals(type)) {
                         description += " (AI)";
                     } else if ("Human".equals(type)) {
                         description += " (Human)";

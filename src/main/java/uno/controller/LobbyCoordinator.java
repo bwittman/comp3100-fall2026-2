@@ -131,9 +131,11 @@ public class LobbyCoordinator {
                 .collect(Collectors.toList());
 
         List<String> types = players.stream()
-                .map(player -> player.getType() == LobbyPlayer.PlayerType.AI
-                        ? "AI"
-                        : "Human")
+                .map(player -> switch (player.getType()) {
+                    case HOST -> "Host";
+                    case AI -> "AI";
+                    case HUMAN -> "Human";
+                })
                 .collect(Collectors.toList());
 
         NetworkResponse update = new NetworkResponse(
