@@ -30,6 +30,7 @@ public class MultiplayerGameController {
     private final GameView gameView;
     private final Map<String, Player> playersById = new HashMap<>();
     private final HostShutdown shutdown;
+    private final Runnable returnToLobbyAction;
 
     // AI players from the lobby are controlled by the host.
     private final Set<String> botIds = new HashSet<>();
@@ -38,27 +39,30 @@ public class MultiplayerGameController {
             new PauseTransition(Duration.seconds(2.5));
 
     private boolean gameFinished = false;
+    private boolean returnedToLobby = false;
 
-    // What just happened, e.g. "Hussein played 7 - Blue". Shown on every screen.
+    // What just happened, e.g. "Hussein played 7 - Blue".
     private String lastAction = "";
 
-    // The card the current player just drew and may still play. While it is
-    // set, that is the only card they can play; pressing Draw again passes.
+    // The card the current player just drew and may still play.
+    // While set, only this card can be played; Draw again passes.
     private Card drawnCard = null;
 
     public MultiplayerGameController(
             Stage stage,
             LobbyManager lobbyManager,
-            HostServer hostServer) {
+            HostServer hostServer,
+            Runnable returnToLobbyAction) {
 
         this.stage = stage;
         this.lobbyManager = lobbyManager;
         this.hostServer = hostServer;
+        this.returnToLobbyAction = returnToLobbyAction;
         this.gameEngine = new GameEngine();
         this.gameView = new GameView();
         this.shutdown = new HostShutdown(stage, hostServer, this::stopGame);
 
-        // Take over disconnect handling from the lobby while the game runs.
+        // Take over disconnect handling while the game runs.
         hostServer.setDisconnectHandler(this::handleClientDisconnect);
 
         initializePlayers();
@@ -66,11 +70,11 @@ public class MultiplayerGameController {
 
         hostServer.setMessageHandler(this::handleClientMessage);
 
-        // Let a bot act after the short delay finishes.
         botDelay.setOnFinished(event -> takeBotTurn());
 
         // Exit Game and the window X button end the game for everyone.
-        gameView.getExitButton().setOnAction(event -> shutdown.confirmAndEnd());
+        gameView.getExitButton().setOnAction(
+                event -> shutdown.confirmAndEnd());
         shutdown.installWindowCloseHandler();
 
         gameView.getDrawCardButton().setOnAction(event -> {
@@ -135,8 +139,8 @@ public class MultiplayerGameController {
     }
 
     /**
-     * Called on a SOCKET thread by HostServer. The game engine and the
-     * JavaFX UI must only be touched on the JavaFX thread, so hand off.
+     * Called on a socket thread. Game engine and UI work is handed
+     * over to the JavaFX thread.
      */
     private void handleClientMessage(int clientId, Object rawMessage) {
         Platform.runLater(() -> processClientMessage(clientId, rawMessage));
@@ -144,6 +148,11 @@ public class MultiplayerGameController {
 
     /** Runs on the JavaFX thread. */
     private void processClientMessage(int clientId, Object rawMessage) {
+        // Ignore work queued for this match after returning to the lobby.
+        if (returnedToLobby) {
+            return;
+        }
+
         if (gameFinished) {
             sendError(clientId, "The game has already ended.");
         } else {
@@ -158,21 +167,29 @@ public class MultiplayerGameController {
                     if (gameEngine.getCurrentPlayer() != player) {
                         sendError(clientId, "It is not your turn.");
                     } else {
-                        // A rejected move must reach the player as an error
-                        // message, not crash the JavaFX thread.
                         try {
                             if (action.getType() == ActionType.PLAY_CARD) {
-                                playCard(player, action.getCardId(), action.getChosenColor());
+                                playCard(
+                                        player,
+                                        action.getCardId(),
+                                        action.getChosenColor()
+                                );
                             } else {
                                 if (action.getType() == ActionType.DRAW_CARD) {
                                     drawForCurrentPlayer();
                                 } else {
-                                    sendError(clientId, "Unsupported gameplay request.");
+                                    sendError(
+                                            clientId,
+                                            "Unsupported gameplay request."
+                                    );
                                 }
                             }
                         } catch (RuntimeException exception) {
                             if (exception.getMessage() == null) {
-                                sendError(clientId, "That action could not be completed.");
+                                sendError(
+                                        clientId,
+                                        "That action could not be completed."
+                                );
                             } else {
                                 sendError(clientId, exception.getMessage());
                             }
@@ -191,14 +208,17 @@ public class MultiplayerGameController {
         botDelay.stop();
     }
 
-    /** Called on a SOCKET thread when a client's connection drops. */
+    /** Called on a socket thread when a client's connection drops. */
     private void handleClientDisconnect(int clientId) {
+        // Remove them from the next lobby, even if the match has ended.
+        lobbyManager.removeHuman(clientId);
+
         Platform.runLater(() -> processClientDisconnect(clientId));
     }
 
     /**
-     * Runs on the JavaFX thread. The player who left keeps their cards,
-     * but an AI plays them from now on so the game never freezes.
+     * The player who left keeps their cards in the current match,
+     * but an AI plays them so the game never freezes.
      */
     private void processClientDisconnect(int clientId) {
         if (gameFinished) {
@@ -322,8 +342,7 @@ public class MultiplayerGameController {
         }
 
         if (drawnCard != null) {
-            // Already drew this turn: pressing Draw again keeps the card
-            // and passes the turn.
+            // Drawing again keeps the card and passes the turn.
             lastAction = current.getName() + " kept the card and passed";
             drawnCard = null;
             gameEngine.nextTurn();
@@ -345,7 +364,7 @@ public class MultiplayerGameController {
             }
 
             if (gameEngine.canPlayCard(drawn)) {
-                // The turn stays with the player, who may play this card.
+                // The player may still play the newly drawn card.
                 drawnCard = drawn;
                 lastAction = current.getName()
                         + " drew a card and may play it";
@@ -373,7 +392,7 @@ public class MultiplayerGameController {
         }
     }
 
-    /** Lets the current AI player take one turn (JavaFX thread). */
+    /** Lets the current AI player take one turn on the JavaFX thread. */
     private void takeBotTurn() {
         if (gameFinished) {
             return;
@@ -385,7 +404,7 @@ public class MultiplayerGameController {
             return;
         }
 
-        // A player who left while holding a drawn card: the AI starts fresh.
+        // A player left while holding a drawn card: the AI starts fresh.
         drawnCard = null;
 
         lastAction = BotTurnRunner.takeTurn(gameEngine, botStrategy, bot);
@@ -464,8 +483,10 @@ public class MultiplayerGameController {
             try {
                 hostServer.sendToClient(entry.getKey(), entry.getValue());
             } catch (IOException exception) {
-                System.err.println("Could not send game state to client "
-                        + entry.getKey() + ": " + exception.getMessage());
+                System.err.println(
+                        "Could not send game state to client "
+                                + entry.getKey() + ": "
+                                + exception.getMessage());
             }
         }
     }
@@ -548,6 +569,17 @@ public class MultiplayerGameController {
                 event -> shutdown.confirmAndEnd()
         );
 
+        // Keep the server open and restore the existing lobby.
+        resultsView.getReturnToLobbyButton().setOnAction(event -> {
+            if (returnedToLobby) {
+                return;
+            }
+
+            returnedToLobby = true;
+            botDelay.stop();
+            returnToLobbyAction.run();
+        });
+
         stage.getScene().setRoot(resultsView.getRoot());
     }
 
@@ -563,7 +595,8 @@ public class MultiplayerGameController {
                     )
             );
         } catch (IOException exception) {
-            System.err.println("Could not send error: " + exception.getMessage());
+            System.err.println(
+                    "Could not send error: " + exception.getMessage());
         }
     }
 

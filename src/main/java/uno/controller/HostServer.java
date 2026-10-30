@@ -98,7 +98,7 @@ public class HostServer {
                             "UNO-Client-" + clientId
                     );
 
-                    clientThread.setDaemon(true); // NEW: don't keep the app alive
+                    clientThread.setDaemon(true);
                     clientThread.start();
 
                 } catch (IOException e) {
@@ -110,7 +110,7 @@ public class HostServer {
             }
         }, "UNO-Accept-Thread");
 
-        // NEW: daemon thread, so closing the window can end the program.
+        // Closing the window can end the program.
         serverThread.setDaemon(true);
         serverThread.start();
     }
@@ -144,7 +144,12 @@ public class HostServer {
                 if (handler != null) {
                     try {
                         synchronized (this) {
-                            handler.accept(clientId, message);
+                            // The handler may have changed while waiting.
+                            handler = messageHandler;
+
+                            if (handler != null) {
+                                handler.accept(clientId, message);
+                            }
                         }
                     } catch (RuntimeException e) {
                         System.out.println(
@@ -192,8 +197,11 @@ public class HostServer {
                 if (handler != null) {
                     try {
                         synchronized (this) {
+                            // The handler may have changed while waiting.
+                            handler = disconnectHandler;
+
                             // The server may have stopped while waiting.
-                            if (running) {
+                            if (running && handler != null) {
                                 handler.accept(clientId);
                             }
                         }
@@ -304,6 +312,22 @@ public class HostServer {
     public int getConnectedClientCount() {
         synchronized (clientLock) {
             return connections.size();
+        }
+    }
+
+    /**
+     * Checks whether a client is still registered with an open socket.
+     */
+    public boolean isClientConnected(int clientId) {
+        synchronized (clientLock) {
+            for (ClientHandler client : clients) {
+                if (client.getClientId() == clientId
+                        && !client.getSocket().isClosed()) {
+                    return true;
+                }
+            }
+
+            return false;
         }
     }
 

@@ -31,13 +31,13 @@ public class LobbyController {
         this.lobbyManager = lobbyManager;
         this.lobbyCoordinator = lobbyCoordinator;
 
+        installLobbyCloseHandler();
         setupButtonActions();
         refreshLobby();
     }
 
     private void setupButtonActions() {
         view.getAddAIButton().setOnAction(event -> addAIPlayer());
-
         view.getStartGameButton().setOnAction(event -> startGame());
         view.getCancelButton().setOnAction(event -> closeLobby());
     }
@@ -112,16 +112,14 @@ public class LobbyController {
             if (player.getType() == LobbyPlayer.PlayerType.HUMAN) {
                 Button kickButton = new Button("Kick");
 
-                kickButton.setOnAction(event ->
-                        kickPlayer(player));
+                kickButton.setOnAction(event -> kickPlayer(player));
 
                 playerRow.getChildren().add(kickButton);
 
             } else if (player.getType() == LobbyPlayer.PlayerType.AI) {
                 Button removeButton = new Button("Remove");
 
-                removeButton.setOnAction(event ->
-                        removeAIPlayer(player));
+                removeButton.setOnAction(event -> removeAIPlayer(player));
 
                 playerRow.getChildren().add(removeButton);
             }
@@ -185,31 +183,71 @@ public class LobbyController {
     public void refreshLobbyFromNetwork() {
         Platform.runLater(this::refreshLobby);
     }
+
     /**
      * Starts the multiplayer game and notifies connected clients.
      */
-
     private void startGame() {
         try {
-            lobbyCoordinator.markGameStarted();
+            // Prevent incoming messages from using lobby handlers
+            // while the game controller is being installed.
+            synchronized (hostServer) {
+                lobbyCoordinator.markGameStarted();
 
-            view.getStartGameButton().setDisable(true);
-            view.getAddAIButton().setDisable(true);
-            view.getStatusLabel().setText("Starting game...");
+                view.getStartGameButton().setDisable(true);
+                view.getAddAIButton().setDisable(true);
+                view.getStatusLabel().setText("Starting game...");
 
-            new MultiplayerGameController(stage, lobbyManager, hostServer);
+                new MultiplayerGameController(
+                        stage,
+                        lobbyManager,
+                        hostServer,
+                        this::returnToLobby
+                );
+            }
 
         } catch (IllegalStateException exception) {
             showError(exception.getMessage());
         } catch (Exception exception) {
-            showError("Could not start the game: " + exception.getMessage());
+            showError(
+                    "Could not start the game: "
+                            + exception.getMessage());
         }
+    }
+
+    /**
+     * Restores the host lobby after a completed match.
+     */
+    private void returnToLobby() {
+        installLobbyCloseHandler();
+        lobbyCoordinator.resumeLobby();
+        refreshLobby();
+
+        stage.getScene().setRoot(view.getRoot());
+    }
+
+    /**
+     * Stops the server if the host closes the lobby window.
+     * Replaces the previous match's window-close handler.
+     */
+    private void installLobbyCloseHandler() {
+        stage.setOnCloseRequest(event -> {
+            try {
+                hostServer.stop();
+            } catch (Exception exception) {
+                System.out.println(
+                        "Error stopping server: "
+                                + exception.getMessage());
+            }
+        });
     }
 
     /**
      * Stops the server and returns the host to the main menu.
      */
     private void closeLobby() {
+        stage.setOnCloseRequest(null);
+
         try {
             hostServer.stop();
         } catch (Exception exception) {

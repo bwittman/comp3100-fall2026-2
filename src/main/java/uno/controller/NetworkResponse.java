@@ -14,6 +14,7 @@ public class NetworkResponse implements Serializable {
         ERROR,
         GAME_OVER,
         START_GAME,
+        RETURN_TO_LOBBY,
 
         // The host closed the game on purpose (not a lost connection).
         GAME_ENDED

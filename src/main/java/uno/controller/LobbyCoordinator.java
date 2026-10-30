@@ -18,9 +18,6 @@ public class LobbyCoordinator {
 
     /**
      * Creates a lobby coordinator and registers its callbacks with the server.
-     *
-     * @param hostServer the server accepting player connections
-     * @param lobbyManager the manager tracking lobby participants
      */
     public LobbyCoordinator(
             HostServer hostServer,
@@ -32,19 +29,16 @@ public class LobbyCoordinator {
         hostServer.setMessageHandler(this::handleMessage);
         hostServer.setDisconnectHandler(this::handleDisconnect);
     }
+
     /**
      * Registers the controller responsible for refreshing the host's lobby UI.
-     *
-     * @param lobbyController the controller that displays lobby participants
      */
     public void setLobbyController(LobbyController lobbyController) {
         this.lobbyController = lobbyController;
     }
+
     /**
      * Processes a message received from a connected client.
-     *
-     * @param clientId the ID of the client sending the message
-     * @param message the message received from the client
      */
     private synchronized void handleMessage(int clientId, Object message) {
         if (message instanceof PlayerAction) {
@@ -62,28 +56,34 @@ public class LobbyCoordinator {
 
     /**
      * Validates a join request and accepts or rejects the player.
-     *
-     * @param clientId the ID of the requesting client
-     * @param request the player's join request
      */
-    private synchronized void handleJoinRequest(int clientId, PlayerAction request) {
+    private synchronized void handleJoinRequest(
+            int clientId, PlayerAction request) {
+
         if (gameStarted) {
             sendJoinRejected(clientId, "The game has already started.");
         } else {
             String name = request.getPlayerName();
 
             if (name == null || name.trim().isEmpty()) {
-                sendJoinRejected(clientId, "Please enter a valid player name.");
+                sendJoinRejected(
+                        clientId, "Please enter a valid player name.");
             } else {
                 if (lobbyManager.isFull()) {
                     sendJoinRejected(clientId, "The lobby is full.");
                 } else if (lobbyManager.isNameTaken(name)) {
-                    sendJoinRejected(clientId, "That name is already in use. Please choose a different name.");
+                    sendJoinRejected(
+                            clientId,
+                            "That name is already in use. Please choose a different name."
+                    );
                 } else {
                     boolean added = lobbyManager.addHuman(name, clientId);
 
                     if (!added) {
-                        sendJoinRejected(clientId, "Could not join the lobby. Please try again.");
+                        sendJoinRejected(
+                                clientId,
+                                "Could not join the lobby. Please try again."
+                        );
                     } else {
                         try {
                             hostServer.sendToClient(
@@ -97,7 +97,10 @@ public class LobbyCoordinator {
                             );
                         } catch (IOException exception) {
                             lobbyManager.removeHuman(clientId);
-                            System.out.println("Could not confirm join for client " + clientId + ": " + exception.getMessage());
+                            System.out.println(
+                                    "Could not confirm join for client "
+                                            + clientId + ": "
+                                            + exception.getMessage());
                         }
 
                         broadcastLobbyUpdate();
@@ -109,8 +112,6 @@ public class LobbyCoordinator {
 
     /**
      * Removes a disconnected human player and updates the remaining clients.
-     *
-     * @param clientId the ID of the disconnected client
      */
     private synchronized void handleDisconnect(int clientId) {
         if (lobbyManager.removeHuman(clientId)) {
@@ -129,7 +130,8 @@ public class LobbyCoordinator {
 
         NetworkResponse update = new NetworkResponse(
                 NetworkResponse.ResponseType.LOBBY_UPDATE,
-                "Players: " + names.size() + "/" + lobbyManager.getMaxPlayers(),
+                "Players: " + names.size() + "/"
+                        + lobbyManager.getMaxPlayers(),
                 null,
                 names
         );
@@ -142,10 +144,43 @@ public class LobbyCoordinator {
     }
 
     /**
+     * Restores the lobby after a finished match while keeping connections open.
+     */
+    public void resumeLobby() {
+        // Match the lock order used by the server's callbacks.
+        synchronized (hostServer) {
+            synchronized (this) {
+                gameStarted = false;
+
+                hostServer.setMessageHandler(this::handleMessage);
+                hostServer.setDisconnectHandler(this::handleDisconnect);
+
+                // Use a snapshot because removing players changes the roster.
+                List<LobbyPlayer> players =
+                        new java.util.ArrayList<>(lobbyManager.getPlayers());
+
+                for (LobbyPlayer player : players) {
+                    if (player.getType() == LobbyPlayer.PlayerType.HUMAN
+                            && !hostServer.isClientConnected(
+                            player.getClientId())) {
+                        lobbyManager.removeHuman(player.getClientId());
+                    }
+                }
+
+                hostServer.broadcast(new NetworkResponse(
+                        NetworkResponse.ResponseType.RETURN_TO_LOBBY,
+                        "The host has returned to the lobby.",
+                        null,
+                        null
+                ));
+
+                broadcastLobbyUpdate();
+            }
+        }
+    }
+
+    /**
      * Sends a join-rejection response to a client.
-     *
-     * @param clientId the ID of the client to notify
-     * @param reason the reason the request was rejected
      */
     private void sendJoinRejected(int clientId, String reason) {
         sendMessage(clientId, new NetworkResponse(
@@ -158,9 +193,6 @@ public class LobbyCoordinator {
 
     /**
      * Sends an error response to a client.
-     *
-     * @param clientId the ID of the client to notify
-     * @param reason the error description
      */
     private void sendError(int clientId, String reason) {
         sendMessage(clientId, new NetworkResponse(
@@ -173,15 +205,14 @@ public class LobbyCoordinator {
 
     /**
      * Sends a message to one connected client and logs delivery failures.
-     *
-     * @param clientId the ID of the receiving client
-     * @param message the message to send
      */
     private void sendMessage(int clientId, NetworkResponse message) {
         try {
             hostServer.sendToClient(clientId, message);
         } catch (IOException exception) {
-            System.out.println("Could not send message to client " + clientId + ": " + exception.getMessage());
+            System.out.println(
+                    "Could not send message to client "
+                            + clientId + ": " + exception.getMessage());
         }
     }
 
@@ -193,10 +224,12 @@ public class LobbyCoordinator {
      */
     public synchronized void markGameStarted() {
         if (gameStarted) {
-            throw new IllegalStateException("The game has already started.");
+            throw new IllegalStateException(
+                    "The game has already started.");
         } else {
             if (!lobbyManager.canStart()) {
-                throw new IllegalStateException("At least two players are required to start the game.");
+                throw new IllegalStateException(
+                        "At least two players are required to start the game.");
             } else {
                 gameStarted = true;
 
@@ -214,9 +247,9 @@ public class LobbyCoordinator {
      * Removes a human player from the lobby and disconnects their socket.
      *
      * @param clientId the ID of the player being kicked
-     * @throws java.io.IOException if the player cannot be disconnected
+     * @throws IOException if the player cannot be disconnected
      */
-    public void kickPlayer(int clientId) throws java.io.IOException {
+    public void kickPlayer(int clientId) throws IOException {
         boolean playerExists = false;
 
         for (LobbyPlayer player : lobbyManager.getPlayers()) {
@@ -228,7 +261,7 @@ public class LobbyCoordinator {
         }
 
         if (!playerExists) {
-            throw new java.io.IOException(
+            throw new IOException(
                     "The selected human player is no longer in the lobby.");
         }
 
@@ -243,5 +276,4 @@ public class LobbyCoordinator {
             broadcastLobbyUpdate();
         }
     }
-
 }
