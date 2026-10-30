@@ -688,3 +688,37 @@
 .results-bottom-bar {
     -fx-padding: 16px 0 0 0;
 }
+/* Keep unplayable hand cards readable without extra fading. */
+.game-hand-cards .button.card-disabled:disabled {
+    -fx-opacity: 1;
+    -fx-cursor: default;
+}
+/* Unplayable cards retain a muted version of their original color. */
+.game-hand-cards .button.card-disabled {
+    -fx-border-color: #94A3B8;
+    -fx-border-style: dashed;
+    -fx-text-fill: #334155;
+    -fx-opacity: 1;
+    -fx-cursor: default;
+}
+
+.game-hand-cards .button.card-disabled.card-red {
+    -fx-background-color: #D99494;
+}
+
+.game-hand-cards .button.card-disabled.card-blue {
+    -fx-background-color: #91B5D5;
+}
+
+.game-hand-cards .button.card-disabled.card-green {
+    -fx-background-color: #9CBE9E;
+}
+
+.game-hand-cards .button.card-disabled.card-yellow {
+    -fx-background-color: #DED397;
+}
+
+.game-hand-cards .button.card-disabled.card-wild {
+    -fx-background-color: #737780;
+    -fx-text-fill: white;
+}

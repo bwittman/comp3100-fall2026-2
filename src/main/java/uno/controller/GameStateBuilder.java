@@ -12,7 +12,8 @@ import java.util.Set;
 
 /**
  * Builds the game state message that each connected human client receives.
- * Every client gets the public information plus only its own hand.
+ * Every client gets public information plus only its own hand and
+ * playable-card IDs.
  */
 final class GameStateBuilder {
 
@@ -20,14 +21,35 @@ final class GameStateBuilder {
     }
 
     /**
-     * @return client ID to the message for that client; empty if the game
-     *         has no top card yet. AI players and the host get no message.
+     * Keeps existing calls working until the controller passes
+     * the newly drawn card.
      */
     static Map<Integer, GameStateMessage> buildForClients(
             GameEngine gameEngine,
             Set<String> botIds,
             boolean gameFinished,
             String lastAction) {
+
+        return buildForClients(
+                gameEngine,
+                botIds,
+                gameFinished,
+                lastAction,
+                null
+        );
+    }
+
+    /**
+     * @param drawnCard the card the current player just drew and may play,
+     *                  or null when there is no drawn-card restriction
+     * @return client ID to its private game-state message
+     */
+    static Map<Integer, GameStateMessage> buildForClients(
+            GameEngine gameEngine,
+            Set<String> botIds,
+            boolean gameFinished,
+            String lastAction,
+            Card drawnCard) {
 
         Map<Integer, GameStateMessage> states = new LinkedHashMap<>();
 
@@ -76,6 +98,13 @@ final class GameStateBuilder {
                 types.add(card.getType().name());
             }
 
+            List<String> playableCardIds = getPlayableCardIds(
+                    gameEngine,
+                    player,
+                    gameFinished,
+                    drawnCard
+            );
+
             states.put(clientId, new GameStateMessage(
                     player.getId(),
                     player.getName(),
@@ -94,10 +123,43 @@ final class GameStateBuilder {
                     names,
                     lastAction,
                     gameEngine.getDeckSize(),
-                    gameEngine.getTurnDirection()
+                    gameEngine.getTurnDirection(),
+                    playableCardIds
             ));
         }
 
         return states;
+    }
+
+    /**
+     * Shared by the host display and client message builder so both
+     * use the same playable-card checks.
+     */
+    static List<String> getPlayableCardIds(
+            GameEngine gameEngine,
+            Player player,
+            boolean gameFinished,
+            Card drawnCard) {
+
+        List<String> playableCardIds = new ArrayList<>();
+
+        if (gameFinished
+                || player == null
+                || gameEngine.getCurrentPlayer() != player) {
+            return playableCardIds;
+        }
+
+        for (Card card : player.getHand()) {
+            // After drawing, only that exact card may be played.
+            if (drawnCard != null && card != drawnCard) {
+                continue;
+            }
+
+            if (gameEngine.canPlayCard(card)) {
+                playableCardIds.add(card.getId());
+            }
+        }
+
+        return playableCardIds;
     }
 }

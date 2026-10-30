@@ -27,14 +27,16 @@ public class GameStateMessage implements Serializable {
     private final List<String> handCardColors;
     private final List<String> handCardTypes;
 
+    // IDs of cards this client is currently allowed to play.
+    private final List<String> playableCardIds;
+
     // Public information shown on every screen.
     private final List<String> playerNames;
     private final String lastAction;
     private final int drawPileSize;
 
     /**
-     * Keeps existing constructor calls working.
-     * Defaults to forward turn order.
+     * Keeps existing calls without direction or playable-card data working.
      */
     public GameStateMessage(
             String targetPlayerId,
@@ -73,12 +75,14 @@ public class GameStateMessage implements Serializable {
                 playerNames,
                 lastAction,
                 drawPileSize,
-                1
+                1,
+                List.of()
         );
     }
 
     /**
-     * Includes the authoritative turn direction from the host.
+     * Keeps existing calls with direction but without playable-card data
+     * working while the controllers are being updated.
      */
     public GameStateMessage(
             String targetPlayerId,
@@ -99,6 +103,54 @@ public class GameStateMessage implements Serializable {
             String lastAction,
             int drawPileSize,
             int turnDirection) {
+
+        this(
+                targetPlayerId,
+                targetPlayerName,
+                topCardId,
+                topCardColor,
+                topCardType,
+                currentColor,
+                currentPlayerIndex,
+                playerIds,
+                playerHandSizes,
+                gameFinished,
+                winnerId,
+                handCardIds,
+                handCardColors,
+                handCardTypes,
+                playerNames,
+                lastAction,
+                drawPileSize,
+                turnDirection,
+                List.of()
+        );
+    }
+
+    /**
+     * Includes turn direction and the playable-card IDs determined
+     * by the host.
+     */
+    public GameStateMessage(
+            String targetPlayerId,
+            String targetPlayerName,
+            String topCardId,
+            String topCardColor,
+            String topCardType,
+            String currentColor,
+            int currentPlayerIndex,
+            List<String> playerIds,
+            List<String> playerHandSizes,
+            boolean gameFinished,
+            String winnerId,
+            List<String> handCardIds,
+            List<String> handCardColors,
+            List<String> handCardTypes,
+            List<String> playerNames,
+            String lastAction,
+            int drawPileSize,
+            int turnDirection,
+            List<String> playableCardIds) {
 
         this.topCardId = topCardId;
         this.topCardColor = topCardColor;
@@ -133,6 +185,10 @@ public class GameStateMessage implements Serializable {
                 ? List.of()
                 : List.copyOf(handCardTypes);
 
+        this.playableCardIds = playableCardIds == null
+                ? List.of()
+                : List.copyOf(playableCardIds);
+
         this.playerNames = playerNames == null
                 ? List.of()
                 : List.copyOf(playerNames);
@@ -151,6 +207,12 @@ public class GameStateMessage implements Serializable {
 
     public List<String> getHandCardTypes() {
         return handCardTypes;
+    }
+
+    public List<String> getPlayableCardIds() {
+        return playableCardIds == null
+                ? List.of()
+                : playableCardIds;
     }
 
     public String getTopCardId() {
@@ -174,7 +236,6 @@ public class GameStateMessage implements Serializable {
     }
 
     public int getTurnDirection() {
-        // Older serialized messages may have a default value of zero.
         return turnDirection < 0 ? -1 : 1;
     }
 

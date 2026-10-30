@@ -436,8 +436,7 @@ public class MultiplayerGameController {
                 CardText.withLastAction(lastAction, turnMessage)
         );
 
-        // Include everyone in engine order so the arrows and
-        // active-player index refer to the same list.
+        // Keep every player in engine order.
         List<Player> players = gameEngine.getPlayers();
         List<String> playerNames = new ArrayList<>();
         List<String> handSizes = new ArrayList<>();
@@ -455,7 +454,16 @@ public class MultiplayerGameController {
                 gameEngine.getTurnDirection()
         );
 
-        gameView.showHand(host.getHand());
+        // Use the same playability checks as the client message builder.
+        List<String> playableCardIds =
+                GameStateBuilder.getPlayableCardIds(
+                        gameEngine,
+                        host,
+                        gameFinished,
+                        drawnCard
+                );
+
+        gameView.showHand(host.getHand(), playableCardIds);
         gameView.updateDrawPileCount(gameEngine.getDeckSize());
 
         gameView.setPlayerControlsEnabled(
@@ -466,7 +474,12 @@ public class MultiplayerGameController {
     private synchronized void sendInitialStates() {
         Map<Integer, GameStateMessage> states =
                 GameStateBuilder.buildForClients(
-                        gameEngine, botIds, gameFinished, lastAction);
+                        gameEngine,
+                        botIds,
+                        gameFinished,
+                        lastAction,
+                        drawnCard
+                );
 
         for (Map.Entry<Integer, GameStateMessage> entry : states.entrySet()) {
             try {

@@ -16,8 +16,10 @@ import javafx.scene.layout.VBox;
 import uno.model.Card;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.function.Consumer;
 
 public class GameView {
@@ -42,11 +44,18 @@ public class GameView {
     private final List<Button> handButtons = new ArrayList<>();
     private Consumer<Card> onCardPlayed = card -> {};
 
+    private boolean playerControlsEnabled = false;
+
+    // Null supports older controllers without playable-card IDs.
+    // An empty set means no hand cards are playable.
+    private Set<String> playableCardIds;
+
     public GameView() {
         root = new VBox(14);
+        root.setMinSize(0, 0);
         root.getStyleClass().addAll("screen", "game-screen");
 
-        // Top navigation.
+        // Top navigation stays visible outside the scrolling content.
         exitButton = new Button("< Exit Game");
 
         rulesButton = new Button("? Rules");
@@ -59,6 +68,7 @@ public class GameView {
                 12, exitButton, topSpacer, rulesButton
         );
         topRow.setAlignment(Pos.CENTER);
+        topRow.setMinHeight(Region.USE_PREF_SIZE);
 
         // Players displayed in their original seating order.
         playerInfo = new HBox(10);
@@ -67,6 +77,8 @@ public class GameView {
         ScrollPane playerScroll = new ScrollPane(playerInfo);
         playerScroll.setFitToHeight(true);
         playerScroll.setFitToWidth(true);
+        playerScroll.setMinWidth(0);
+        playerScroll.setMaxWidth(Double.MAX_VALUE);
         playerScroll.setHbarPolicy(
                 ScrollPane.ScrollBarPolicy.AS_NEEDED
         );
@@ -75,6 +87,7 @@ public class GameView {
         );
         playerScroll.setMinHeight(112);
         playerScroll.setPrefHeight(112);
+        playerScroll.setMaxHeight(112);
         playerScroll.getStyleClass().add("hand-scroll");
 
         directionLabel = new Label();
@@ -89,6 +102,8 @@ public class GameView {
                 4, playerScroll, directionLabel
         );
         playersArea.setAlignment(Pos.CENTER);
+        playersArea.setMinWidth(0);
+        playersArea.setMinHeight(Region.USE_PREF_SIZE);
 
         // Draw pile.
         Label drawHeading = new Label("Draw Pile");
@@ -99,6 +114,7 @@ public class GameView {
         drawPile.setWrapText(true);
 
         drawCardButton = new Button("Draw Card");
+        drawCardButton.setDisable(true);
 
         VBox drawArea = new VBox(
                 10, drawHeading, drawPile, drawCardButton
@@ -137,6 +153,7 @@ public class GameView {
 
         actionMessage = new Label("Waiting for game...");
         actionMessage.setWrapText(true);
+        actionMessage.setMinWidth(0);
         actionMessage.setMaxWidth(Double.MAX_VALUE);
         actionMessage.setMinHeight(Region.USE_PREF_SIZE);
         actionMessage.getStyleClass().add("action-banner");
@@ -145,42 +162,76 @@ public class GameView {
                 14, piles, colorRow, actionMessage
         );
         gameArea.setAlignment(Pos.CENTER);
+        gameArea.setMinWidth(0);
+        gameArea.setMinHeight(Region.USE_PREF_SIZE);
         gameArea.getStyleClass().add("game-table-area");
-        VBox.setVgrow(gameArea, Priority.ALWAYS);
 
         // Player's hand.
         handLabel = new Label("Your Hand");
+        handLabel.setWrapText(true);
         handLabel.getStyleClass().add("game-section-title");
 
         handCards = new HBox(10);
         handCards.setAlignment(Pos.CENTER_LEFT);
+
+        // Preserve the full width of the cards so overflow scrolls.
+        handCards.setMinWidth(Region.USE_PREF_SIZE);
         handCards.getStyleClass().add("game-hand-cards");
 
         ScrollPane handScroll = new ScrollPane(handCards);
         handScroll.setHbarPolicy(
-                ScrollPane.ScrollBarPolicy.AS_NEEDED
+                ScrollPane.ScrollBarPolicy.ALWAYS
         );
         handScroll.setVbarPolicy(
                 ScrollPane.ScrollBarPolicy.NEVER
         );
         handScroll.setFitToWidth(false);
         handScroll.setFitToHeight(true);
-        handScroll.setPrefViewportHeight(145);
-        handScroll.setMinHeight(155);
+
+        // Reserve enough space for the complete cards and scrollbar.
+        handScroll.setMinHeight(165);
+        handScroll.setPrefHeight(165);
+        handScroll.setMaxHeight(165);
+        handScroll.setMinWidth(0);
+        handScroll.setPrefWidth(0);
         handScroll.setMaxWidth(Double.MAX_VALUE);
         handScroll.getStyleClass().add("hand-scroll");
 
         VBox handArea = new VBox(
                 10, handLabel, handScroll
         );
+        handArea.setMinWidth(0);
+        handArea.setMaxWidth(Double.MAX_VALUE);
+        handArea.setMinHeight(Region.USE_PREF_SIZE);
         handArea.getStyleClass().add("game-hand-area");
 
-        root.getChildren().addAll(
-                topRow,
-                playersArea,
-                gameArea,
-                handArea
+        // Scroll the game content vertically when the window is too short.
+        VBox content = new VBox(
+                14, playersArea, gameArea, handArea
         );
+        content.setFillWidth(true);
+        content.setMinWidth(0);
+        content.setMaxWidth(Double.MAX_VALUE);
+        content.setMinHeight(Region.USE_PREF_SIZE);
+
+        ScrollPane contentScroll = new ScrollPane(content);
+        contentScroll.setFitToWidth(true);
+        contentScroll.setFitToHeight(false);
+        contentScroll.setHbarPolicy(
+                ScrollPane.ScrollBarPolicy.NEVER
+        );
+        contentScroll.setVbarPolicy(
+                ScrollPane.ScrollBarPolicy.AS_NEEDED
+        );
+        contentScroll.setMinSize(0, 0);
+        contentScroll.setMaxSize(
+                Double.MAX_VALUE,
+                Double.MAX_VALUE
+        );
+        contentScroll.getStyleClass().add("hand-scroll");
+        VBox.setVgrow(contentScroll, Priority.ALWAYS);
+
+        root.getChildren().addAll(topRow, contentScroll);
     }
 
     public VBox getRoot() {
@@ -244,8 +295,7 @@ public class GameView {
     }
 
     /**
-     * Retains compatibility with controllers that only supply
-     * names and hand sizes.
+     * Supports controllers that only supply names and hand sizes.
      */
     public void updatePlayerCardCounts(
             List<String> playerNames,
@@ -274,13 +324,7 @@ public class GameView {
     }
 
     /**
-     * Displays every player, including the local player, in seating order.
-     *
-     * @param playerNames all player names in engine order
-     * @param handSizes card counts in the same order
-     * @param currentPlayerIndex index of the active player, or -1
-     * @param localPlayerIndex index of this window's player, or -1
-     * @param turnDirection 1 for forward order, -1 for reverse order
+     * Displays every player in engine order, including the local player.
      */
     public void updatePlayerTurnOrder(
             List<String> playerNames,
@@ -391,7 +435,25 @@ public class GameView {
         return playerBox;
     }
 
+    /**
+     * Supports older controllers without individual card filtering.
+     */
     public void showHand(List<Card> cards) {
+        showHand(cards, null);
+    }
+
+    /**
+     * Displays the hand and remembers which card IDs may be played.
+     * An empty allowed-card list disables every hand card.
+     */
+    public void showHand(
+            List<Card> cards,
+            List<String> allowedCardIds) {
+
+        playableCardIds = allowedCardIds == null
+                ? null
+                : new HashSet<>(allowedCardIds);
+
         handCards.getChildren().clear();
         handButtons.clear();
 
@@ -402,18 +464,43 @@ public class GameView {
         for (Card card : cards) {
             Button cardButton = new Button(getCardText(card));
             cardButton.setWrapText(true);
+            cardButton.setUserData(card.getId());
             cardButton.getStyleClass().addAll(
                     "uno-card",
                     "card-" + card.getColor().name()
                             .toLowerCase(Locale.ROOT)
             );
 
-            cardButton.setOnAction(
-                    event -> onCardPlayed.accept(card)
-            );
+            cardButton.setOnAction(event -> {
+                if (!cardButton.isDisabled()) {
+                    onCardPlayed.accept(card);
+                }
+            });
 
             handButtons.add(cardButton);
             handCards.getChildren().add(cardButton);
+        }
+
+        updateHandAvailability();
+    }
+
+    /**
+     * Combines turn availability with individual card playability.
+     */
+    private void updateHandAvailability() {
+        for (Button cardButton : handButtons) {
+            String cardId = (String) cardButton.getUserData();
+
+            boolean playable = playerControlsEnabled
+                    && (playableCardIds == null
+                    || playableCardIds.contains(cardId));
+
+            cardButton.setDisable(!playable);
+            cardButton.getStyleClass().remove("card-disabled");
+
+            if (!playable) {
+                cardButton.getStyleClass().add("card-disabled");
+            }
         }
     }
 
@@ -450,7 +537,6 @@ public class GameView {
         if (root.getScene() != null) {
             dialog.initOwner(root.getScene().getWindow());
 
-            // Dialogs have their own scene.
             dialog.getDialogPane().getStylesheets().addAll(
                     root.getScene().getStylesheets()
             );
@@ -504,11 +590,12 @@ public class GameView {
     }
 
     public void setPlayerControlsEnabled(boolean enabled) {
+        playerControlsEnabled = enabled;
+
+        // Drawing remains available even when no hand card is playable.
         drawCardButton.setDisable(!enabled);
 
-        for (Button cardButton : handButtons) {
-            cardButton.setDisable(!enabled);
-        }
+        updateHandAvailability();
     }
 
     public void updateDrawPileCount(int remainingCards) {

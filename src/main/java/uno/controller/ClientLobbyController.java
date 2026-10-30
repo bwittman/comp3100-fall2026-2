@@ -40,7 +40,6 @@ public class ClientLobbyController {
 
         view.getLeaveButton().setOnAction(event -> leaveLobby());
 
-        // Closing the window disconnects and shuts the program down.
         stage.setOnCloseRequest(event -> quitProgram());
 
         Thread listenerThread = new Thread(this::listenForMessages);
@@ -204,7 +203,10 @@ public class ClientLobbyController {
                         "Waiting for game state from host..."
                 );
 
-                gameView.showHand(Collections.emptyList());
+                gameView.showHand(
+                        Collections.emptyList(),
+                        Collections.emptyList()
+                );
                 gameView.updatePlayerCardCounts(
                         Collections.emptyList(),
                         Collections.emptyList()
@@ -228,7 +230,7 @@ public class ClientLobbyController {
     }
 
     private void requestPlayCard(Card card) {
-        if (active) {
+        if (active && !matchFinished) {
             if (card != null) {
                 Card.Color chosenColor = null;
                 boolean validToProceed = true;
@@ -243,7 +245,9 @@ public class ClientLobbyController {
                     }
                 }
 
-                if (validToProceed) {
+                // The connection or match may have ended while
+                // the color picker was open.
+                if (validToProceed && active && !matchFinished) {
                     sendGameplayRequest(
                             PlayerAction.playCard(card.getId(), chosenColor)
                     );
@@ -253,7 +257,7 @@ public class ClientLobbyController {
     }
 
     private void requestDrawCard() {
-        if (active) {
+        if (active && !matchFinished) {
             sendGameplayRequest(PlayerAction.drawCard());
         }
     }
@@ -344,7 +348,6 @@ public class ClientLobbyController {
             boolean myTurn = !gameOver && currentIndex == myIndex;
 
             // Include every player in the host's seating order.
-            // The view adds (You) to this client's own box.
             gameView.updatePlayerTurnOrder(
                     playerNames,
                     handSizes,
@@ -380,7 +383,8 @@ public class ClientLobbyController {
                     turnMessage
             );
 
-            gameView.showHand(hand);
+            // The host determines which individual cards may be played.
+            gameView.showHand(hand, message.getPlayableCardIds());
             gameView.updateDrawPileCount(message.getDrawPileSize());
             gameView.setPlayerControlsEnabled(myTurn);
 
