@@ -101,7 +101,7 @@ public class LobbyController {
                     description = player.getName() + " (AI)";
                     break;
                 default:
-                    description = player.getName();
+                    description = player.getName() + " (Human)";
                     break;
             }
 

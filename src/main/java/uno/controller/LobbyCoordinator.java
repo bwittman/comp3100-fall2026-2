@@ -120,12 +120,20 @@ public class LobbyCoordinator {
     }
 
     /**
-     * Sends the current participant names and available capacity to clients.
+     * Sends player names, types, and available capacity to clients.
      */
     public synchronized void broadcastLobbyUpdate() {
-        List<String> names = lobbyManager.getPlayers()
-                .stream()
+        List<LobbyPlayer> players =
+                new java.util.ArrayList<>(lobbyManager.getPlayers());
+
+        List<String> names = players.stream()
                 .map(LobbyPlayer::getName)
+                .collect(Collectors.toList());
+
+        List<String> types = players.stream()
+                .map(player -> player.getType() == LobbyPlayer.PlayerType.AI
+                        ? "AI"
+                        : "Human")
                 .collect(Collectors.toList());
 
         NetworkResponse update = new NetworkResponse(
@@ -133,7 +141,8 @@ public class LobbyCoordinator {
                 "Players: " + names.size() + "/"
                         + lobbyManager.getMaxPlayers(),
                 null,
-                names
+                names,
+                types
         );
 
         hostServer.broadcast(update);
@@ -142,7 +151,6 @@ public class LobbyCoordinator {
             lobbyController.refreshLobbyFromNetwork();
         }
     }
-
     /**
      * Restores the lobby after a finished match while keeping connections open.
      */

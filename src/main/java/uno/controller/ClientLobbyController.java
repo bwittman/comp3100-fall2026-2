@@ -21,6 +21,7 @@ public class ClientLobbyController {
     private final ClientLobbyView view;
     private final Stage stage;
     private final ClientConnection connection;
+    private final String playerName;
 
     private volatile boolean active = true;
     private boolean matchFinished = false;
@@ -29,11 +30,13 @@ public class ClientLobbyController {
     public ClientLobbyController(
             ClientLobbyView view,
             Stage stage,
-            ClientConnection connection) {
+            ClientConnection connection,
+            String playerName) {
 
         this.view = view;
         this.stage = stage;
         this.connection = connection;
+        this.playerName = playerName;
 
         view.getLeaveButton().setOnAction(event -> leaveLobby());
 
@@ -137,18 +140,32 @@ public class ClientLobbyController {
 
     private void updateLobby(NetworkResponse message) {
         view.getPlayerList().getChildren().clear();
+
         List<String> playerNames = message.getLobbyPlayers();
+        List<String> playerTypes = message.getLobbyPlayerTypes();
 
         if (playerNames != null) {
-            int playerNumber = 1;
+            for (int i = 0; i < playerNames.size(); i++) {
+                String name = playerNames.get(i);
+                String description = name;
 
-            for (String playerName : playerNames) {
+                if (name.equalsIgnoreCase(playerName)) {
+                    description += " (You)";
+                } else if (playerTypes != null && i < playerTypes.size()) {
+                    String type = playerTypes.get(i);
+
+                    if ("AI".equals(type)) {
+                        description += " (AI)";
+                    } else if ("Human".equals(type)) {
+                        description += " (Human)";
+                    }
+                }
+
                 Label playerLabel = new Label(
-                        "Player " + playerNumber + ": " + playerName
+                        "Player " + (i + 1) + ": " + description
                 );
 
                 view.getPlayerList().getChildren().add(playerLabel);
-                playerNumber++;
             }
         }
 
