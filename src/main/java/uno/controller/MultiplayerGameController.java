@@ -313,12 +313,15 @@ public class MultiplayerGameController {
                 playedDrawnCard
         );
 
+        // Apply card effects before calculating the final results.
+        gameEngine.completeTurn(card);
+
+        // The player who played the card remains the winner,
+        // even though completeTurn has advanced the current turn.
         if (player.getHandSize() == 0) {
             finishGame(player);
             return;
         }
-
-        gameEngine.completeTurn(card);
 
         refreshHostView();
         sendInitialStates();

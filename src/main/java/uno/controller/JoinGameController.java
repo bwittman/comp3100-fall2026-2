@@ -13,6 +13,9 @@ public class JoinGameController {
     private final JoinGameView view;
     private final Stage stage;
 
+    private volatile boolean cancelled;
+    private volatile ClientConnection pendingConnection;
+
     public JoinGameController(JoinGameView view, Stage stage) {
         this.view = view;
         this.stage = stage;
@@ -28,98 +31,141 @@ public class JoinGameController {
         if (name.isEmpty() || host.isEmpty()) {
             view.getStatusLabel().setText(
                     "Enter your name and host IP address.");
-        } else {
-            view.getConnectButton().setDisable(true);
-            view.getStatusLabel().setText("Connecting to host...");
+            return;
+        }
 
-            Thread connectThread = new Thread(() -> {
-                ClientConnection connection = null;
+        view.getConnectButton().setDisable(true);
+        view.getStatusLabel().setText("Connecting to host...");
 
-                try {
-                    connection = new ClientConnection(
-                            host,
-                            NetworkConfig.STANDARD_PORT
+        Thread connectThread = new Thread(
+                () -> attemptConnection(name, host),
+                "UNO-Connect-Thread"
+        );
+
+        connectThread.setDaemon(true);
+        connectThread.start();
+    }
+
+    private void attemptConnection(String name, String host) {
+        ClientConnection connection = null;
+
+        try {
+            if (cancelled) {
+                return;
+            }
+
+            connection = new ClientConnection(
+                    host,
+                    NetworkConfig.STANDARD_PORT
+            );
+
+            pendingConnection = connection;
+
+            // Cancel may have been clicked while connecting.
+            if (cancelled) {
+                closeQuietly(connection);
+                pendingConnection = null;
+                return;
+            }
+
+            connection.send(PlayerAction.joinLobby(name));
+
+            Object responseObject = connection.receive();
+
+            if (!(responseObject instanceof NetworkResponse response)) {
+                throw new IOException(
+                        "Invalid message type received during join.");
+            }
+
+            if (response.getType()
+                    == NetworkResponse.ResponseType.JOIN_REJECTED) {
+
+                closeQuietly(connection);
+                pendingConnection = null;
+
+                String reason = response.getMessage();
+
+                showConnectionFailure(
+                        reason == null || reason.isBlank()
+                                ? "The host rejected your request."
+                                : reason
+                );
+
+            } else if (response.getType()
+                    == NetworkResponse.ResponseType.JOIN_ACCEPTED) {
+
+                ClientConnection acceptedConnection = connection;
+
+                Platform.runLater(() -> {
+                    // Check again because Cancel may have been clicked
+                    // after the host accepted but before this callback.
+                    if (cancelled) {
+                        closeQuietly(acceptedConnection);
+                        pendingConnection = null;
+                        return;
+                    }
+
+                    ClientLobbyView lobbyView = new ClientLobbyView();
+
+                    new ClientLobbyController(
+                            lobbyView,
+                            stage,
+                            acceptedConnection,
+                            name
                     );
 
-                    connection.send(PlayerAction.joinLobby(name));
+                    pendingConnection = null;
+                    stage.getScene().setRoot(lobbyView.getRoot());
+                });
 
-                    Object responseObj = connection.receive();
+            } else {
+                throw new IOException(
+                        "Unexpected response from the host.");
+            }
 
-                    if (responseObj instanceof NetworkResponse) {
-                        NetworkResponse response =
-                                (NetworkResponse) responseObj;
+        } catch (IOException | ClassNotFoundException exception) {
+            closeQuietly(connection);
+            pendingConnection = null;
 
-                        if (response.getType()
-                                == NetworkResponse.ResponseType.JOIN_REJECTED) {
-                            String reason = response.getMessage();
-                            connection.close();
+            String detail = exception.getMessage();
 
-                            Platform.runLater(() -> {
-                                if (reason == null) {
-                                    view.getStatusLabel().setText(
-                                            "The host rejected your request.");
-                                } else {
-                                    view.getStatusLabel().setText(reason);
-                                }
-
-                                view.getConnectButton().setDisable(false);
-                            });
-
-                        } else if (response.getType()
-                                == NetworkResponse.ResponseType.JOIN_ACCEPTED) {
-                            ClientConnection acceptedConnection = connection;
-
-                            Platform.runLater(() -> {
-                                ClientLobbyView lobbyView =
-                                        new ClientLobbyView();
-
-                                // Pass the accepted name so the lobby
-                                // can identify this player's row.
-                                new ClientLobbyController(
-                                        lobbyView,
-                                        stage,
-                                        acceptedConnection,
-                                        name
-                                );
-
-                                stage.getScene().setRoot(lobbyView.getRoot());
-                            });
-
-                        } else {
-                            throw new IOException(
-                                    "Unexpected response from the host.");
-                        }
-                    } else {
-                        throw new IOException(
-                                "Invalid message type received during join.");
-                    }
-
-                } catch (IOException | ClassNotFoundException exception) {
-                    if (connection != null) {
-                        try {
-                            connection.close();
-                        } catch (IOException ignored) {
-                            // The connection may already be closed.
-                        }
-                    }
-
-                    Platform.runLater(() -> {
-                        view.getStatusLabel().setText(
-                                "Connection failed: "
-                                        + exception.getMessage());
-                        view.getConnectButton().setDisable(false);
-                    });
-                }
-            }, "UNO-Connect-Thread");
-
-            connectThread.setDaemon(true);
-            connectThread.start();
+            showConnectionFailure(
+                    detail == null || detail.isBlank()
+                            ? "Connection failed. Check the host address "
+                            + "and try again."
+                            : "Connection failed: " + detail
+            );
         }
     }
 
+    private void showConnectionFailure(String message) {
+        Platform.runLater(() -> {
+            if (!cancelled) {
+                view.getStatusLabel().setText(message);
+                view.getConnectButton().setDisable(false);
+            }
+        });
+    }
+
     private void goBack() {
+        cancelled = true;
+
+        ClientConnection connection = pendingConnection;
+        pendingConnection = null;
+        closeQuietly(connection);
+
         MainMenuView mainMenuView = new MainMenuView();
         new MainMenuController(mainMenuView, stage);
         stage.getScene().setRoot(mainMenuView.getRoot());
+    }
+
+    private void closeQuietly(ClientConnection connection) {
+        if (connection != null) {
+            try {
+                connection.close();
+            } catch (IOException ignored) {
+                // The connection may already be closed.
+            }
+        }
     }
 }

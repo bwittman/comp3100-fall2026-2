@@ -13,12 +13,17 @@ import java.util.function.IntConsumer;
 
 public class HostServer {
 
+    private static final int REJECTION_TIMEOUT_MS = 5000;
+
     private ServerSocket serverSocket;
 
     private final List<ClientHandler> clients = new ArrayList<>();
     private final List<Socket> connections = new ArrayList<>();
-    private final Object clientLock = new Object();
 
+    // Tracked separately so shutdown also closes pending rejections.
+    private final List<Socket> rejectedConnections = new ArrayList<>();
+
+    private final Object clientLock = new Object();
     private final AtomicInteger nextClientId = new AtomicInteger(1);
 
     private final int maxPlayers;
@@ -45,7 +50,6 @@ public class HostServer {
         this.messageHandler = messageHandler;
     }
 
-    // Called when a connected client disconnects.
     public void setDisconnectHandler(IntConsumer disconnectHandler) {
         this.disconnectHandler = disconnectHandler;
     }
@@ -65,30 +69,34 @@ public class HostServer {
         serverSocket = new ServerSocket(port);
         running = true;
 
+        // Keep this accept thread associated with its own server socket.
+        ServerSocket listeningSocket = serverSocket;
+
         System.out.println("UNO server started on port " + port);
         System.out.println("Maximum players: " + maxPlayers);
 
         Thread serverThread = new Thread(() -> {
-            while (running) {
+            while (running && !listeningSocket.isClosed()) {
                 try {
-                    Socket clientSocket = serverSocket.accept();
+                    Socket clientSocket = listeningSocket.accept();
 
                     boolean accepted;
+                    boolean rejectAsFull;
 
                     synchronized (clientLock) {
                         accepted = running
                                 && connections.size() < maxPlayers - 1;
 
+                        rejectAsFull = running && !accepted;
+
                         if (accepted) {
                             connections.add(clientSocket);
+                        } else if (rejectAsFull) {
+                            rejectedConnections.add(clientSocket);
                         }
                     }
 
-                    if (!accepted) {
-                        System.out.println(
-                                "Connection rejected: lobby is full.");
-                        clientSocket.close();
-                    } else {
+                    if (accepted) {
                         int clientId = nextClientId.getAndIncrement();
 
                         Thread clientThread = new Thread(
@@ -98,20 +106,77 @@ public class HostServer {
 
                         clientThread.setDaemon(true);
                         clientThread.start();
+
+                    } else if (rejectAsFull) {
+                        Thread rejectionThread = new Thread(
+                                () -> rejectFullLobby(clientSocket),
+                                "UNO-Reject-Connection"
+                        );
+
+                        rejectionThread.setDaemon(true);
+                        rejectionThread.start();
+
+                    } else {
+                        clientSocket.close();
                     }
 
-                } catch (IOException e) {
-                    if (running) {
+                } catch (IOException exception) {
+                    if (running && !listeningSocket.isClosed()) {
                         System.out.println(
-                                "Server error: " + e.getMessage());
+                                "Server error: " + exception.getMessage());
                     }
                 }
             }
         }, "UNO-Accept-Thread");
 
-        // Closing the window can end the program.
         serverThread.setDaemon(true);
         serverThread.start();
+    }
+
+    /**
+     * Sends a readable rejection without registering another player.
+     * Runs separately so a slow client cannot block the accept thread.
+     */
+    private void rejectFullLobby(Socket clientSocket) {
+        try {
+            clientSocket.setSoTimeout(REJECTION_TIMEOUT_MS);
+
+            // This handler is never added to the registered clients.
+            ClientHandler rejectedClient =
+                    new ClientHandler(0, clientSocket);
+
+            // The client sends its join request before reading a response.
+            // Read that request before replying and closing the connection.
+            rejectedClient.receive();
+
+            rejectedClient.send(new NetworkResponse(
+                    NetworkResponse.ResponseType.JOIN_REJECTED,
+                    "The lobby is full.",
+                    null,
+                    null
+            ));
+
+            System.out.println(
+                    "Connection rejected: lobby is full.");
+
+        } catch (IOException | ClassNotFoundException exception) {
+            if (running) {
+                System.out.println(
+                        "Could not deliver lobby rejection: "
+                                + exception.getMessage());
+            }
+
+        } finally {
+            try {
+                clientSocket.close();
+            } catch (IOException ignored) {
+                // The socket may already be closed.
+            }
+
+            synchronized (clientLock) {
+                rejectedConnections.remove(clientSocket);
+            }
+        }
     }
 
     /**
@@ -150,25 +215,26 @@ public class HostServer {
                                 handler.accept(clientId, message);
                             }
                         }
-                    } catch (RuntimeException e) {
+                    } catch (RuntimeException exception) {
                         System.out.println(
                                 "Message handling error for client "
-                                        + clientId + ": " + e.getMessage());
+                                        + clientId + ": "
+                                        + exception.getMessage());
                     }
                 }
             }
 
-        } catch (EOFException | SocketException e) {
+        } catch (EOFException | SocketException exception) {
             if (running) {
                 System.out.println(
                         "Client " + clientId + " disconnected.");
             }
 
-        } catch (IOException | ClassNotFoundException e) {
+        } catch (IOException | ClassNotFoundException exception) {
             if (running) {
                 System.out.println(
                         "Client " + clientId + " error: "
-                                + e.getMessage());
+                                + exception.getMessage());
             }
 
         } finally {
@@ -176,6 +242,7 @@ public class HostServer {
                 if (client != null) {
                     clients.remove(client);
                 }
+
                 connections.remove(clientSocket);
             }
 
@@ -188,26 +255,24 @@ public class HostServer {
             System.out.println(
                     "Client " + clientId + " cleaned up.");
 
-            // Notify the coordinator only for registered clients
-            // and only while the server is still running.
+            // Only registered clients produce disconnect callbacks.
             if (registered && running) {
                 IntConsumer handler = disconnectHandler;
 
                 if (handler != null) {
                     try {
                         synchronized (this) {
-                            // The handler may have changed while waiting.
                             handler = disconnectHandler;
 
-                            // The server may have stopped while waiting.
                             if (running && handler != null) {
                                 handler.accept(clientId);
                             }
                         }
-                    } catch (RuntimeException e) {
+                    } catch (RuntimeException exception) {
                         System.out.println(
                                 "Disconnect handler error for client "
-                                        + clientId + ": " + e.getMessage());
+                                        + clientId + ": "
+                                        + exception.getMessage());
                     }
                 }
             }
@@ -223,6 +288,7 @@ public class HostServer {
      */
     public void sendToClient(int clientId, Object message)
             throws IOException {
+
         ClientHandler target = null;
 
         synchronized (clientLock) {
@@ -252,6 +318,7 @@ public class HostServer {
      */
     public void sendToClient(
             ClientHandler client, Object message) throws IOException {
+
         synchronized (clientLock) {
             if (!clients.contains(client)) {
                 throw new IOException("Client is not connected.");
@@ -275,11 +342,11 @@ public class HostServer {
         for (ClientHandler client : currentClients) {
             try {
                 client.send(message);
-            } catch (IOException e) {
+            } catch (IOException exception) {
                 System.out.println(
                         "Could not send to client "
                                 + client.getClientId() + ": "
-                                + e.getMessage());
+                                + exception.getMessage());
             }
         }
     }
@@ -316,7 +383,7 @@ public class HostServer {
     }
 
     /**
-     * Returns the number of remote sockets currently tracked by the server.
+     * Returns the number of accepted remote sockets.
      */
     public int getConnectedClientCount() {
         synchronized (clientLock) {
@@ -325,7 +392,7 @@ public class HostServer {
     }
 
     /**
-     * Checks whether a client is still registered with an open socket.
+     * Checks whether a client is registered with an open socket.
      */
     public boolean isClientConnected(int clientId) {
         synchronized (clientLock) {
@@ -341,7 +408,7 @@ public class HostServer {
     }
 
     /**
-     * Stops the server and closes all client connections.
+     * Stops the server and closes accepted and rejected connections.
      */
     public synchronized void stop() throws IOException {
         if (!running) {
@@ -349,14 +416,13 @@ public class HostServer {
         }
 
         running = false;
-
         IOException firstError = null;
 
         if (serverSocket != null) {
             try {
                 serverSocket.close();
-            } catch (IOException e) {
-                firstError = e;
+            } catch (IOException exception) {
+                firstError = exception;
             }
         }
 
@@ -364,16 +430,19 @@ public class HostServer {
 
         synchronized (clientLock) {
             socketsToClose = new ArrayList<>(connections);
+            socketsToClose.addAll(rejectedConnections);
+
             connections.clear();
+            rejectedConnections.clear();
             clients.clear();
         }
 
         for (Socket socket : socketsToClose) {
             try {
                 socket.close();
-            } catch (IOException e) {
+            } catch (IOException exception) {
                 if (firstError == null) {
-                    firstError = e;
+                    firstError = exception;
                 }
             }
         }
