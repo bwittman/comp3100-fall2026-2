@@ -2,8 +2,6 @@ package uno;
 
 import javafx.application.Application;
 import javafx.scene.Scene;
-import javafx.scene.control.Label;
-import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 import uno.controller.MainMenuController;
 import uno.view.MainMenuView;
@@ -23,7 +21,7 @@ public class Main extends Application {
         Scene scene = new Scene(mainMenuView.getRoot(), 900, 720);
 
         //add css
-        scene.getStylesheets().add(getClass().getResource("/uno/styles.css").toExternalForm());
+        scene.getStylesheets().add(getClass().getResource("/uno.css").toExternalForm());
         stage.setTitle("UNO");
         stage.setScene(scene);
         stage.setResizable(false);

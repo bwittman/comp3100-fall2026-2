@@ -1,0 +1,604 @@
+package uno.controller;
+
+import javafx.animation.PauseTransition;
+import javafx.application.Platform;
+import javafx.scene.control.Alert;
+import javafx.stage.Stage;
+import javafx.util.Duration;
+import uno.model.BotStrategy;
+import uno.model.Card;
+import uno.model.GameEngine;
+import uno.model.Player;
+import uno.model.SimpleBotStrategy;
+import uno.view.GameView;
+import uno.view.GameOverView;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+public class MultiplayerGameController {
+
+    private final Stage stage;
+    private final HostServer hostServer;
+    private final LobbyManager lobbyManager;
+    private final GameEngine gameEngine;
+    private final GameView gameView;
+    private final Map<String, Player> playersById = new HashMap<>();
+    private final HostShutdown shutdown;
+    private final Runnable returnToLobbyAction;
+
+    private final Set<String> botIds = new HashSet<>();
+    private final BotStrategy botStrategy = new SimpleBotStrategy();
+    private final PauseTransition botDelay =
+            new PauseTransition(Duration.seconds(2.5));
+
+    private boolean gameFinished = false;
+    private boolean returnedToLobby = false;
+
+    private String lastAction = "";
+
+    // After drawing, only this card may be played.
+    // Pressing Draw again keeps it and passes.
+    private Card drawnCard = null;
+
+    public MultiplayerGameController(
+            Stage stage,
+            LobbyManager lobbyManager,
+            HostServer hostServer,
+            Runnable returnToLobbyAction) {
+
+        this.stage = stage;
+        this.lobbyManager = lobbyManager;
+        this.hostServer = hostServer;
+        this.returnToLobbyAction = returnToLobbyAction;
+        this.gameEngine = new GameEngine();
+        this.gameView = new GameView();
+        this.shutdown = new HostShutdown(stage, hostServer, this::stopGame);
+
+        hostServer.setDisconnectHandler(this::handleClientDisconnect);
+
+        initializePlayers();
+        gameEngine.startGame();
+
+        hostServer.setMessageHandler(this::handleClientMessage);
+
+        botDelay.setOnFinished(event -> takeBotTurn());
+
+        gameView.getExitButton().setOnAction(
+                event -> shutdown.confirmAndEnd()
+        );
+        shutdown.installWindowCloseHandler();
+
+        gameView.getDrawCardButton().setOnAction(event -> {
+            if (!gameFinished
+                    && gameEngine.getCurrentPlayer()
+                    == playersById.get("host")) {
+                drawForCurrentPlayer();
+            }
+        });
+
+        gameView.setOnCardPlayed(card -> {
+            Player host = playersById.get("host");
+
+            if (!gameFinished
+                    && host != null
+                    && gameEngine.getCurrentPlayer() == host) {
+                try {
+                    playCard(host, card.getId(), null);
+                } catch (RuntimeException exception) {
+                    showMessage(
+                            "Cannot Play Card",
+                            exception.getMessage() == null
+                                    ? "That card cannot be played."
+                                    : exception.getMessage()
+                    );
+                }
+            }
+        });
+
+        refreshHostView();
+        stage.getScene().setRoot(gameView.getRoot());
+        sendInitialStates();
+        scheduleBotTurnIfNeeded();
+    }
+
+    private void initializePlayers() {
+        for (LobbyPlayer lobbyPlayer : lobbyManager.getPlayers()) {
+            String playerId;
+
+            switch (lobbyPlayer.getType()) {
+                case HOST -> playerId = "host";
+                case HUMAN -> playerId =
+                        "client-" + lobbyPlayer.getClientId();
+                case AI -> {
+                    playerId = "ai-" + lobbyPlayer.getName();
+                    botIds.add(playerId);
+                }
+                default -> throw new IllegalStateException(
+                        "Unknown lobby player type."
+                );
+            }
+
+            Player player = new Player(
+                    playerId,
+                    lobbyPlayer.getName()
+            );
+
+            gameEngine.addPlayer(player);
+            playersById.put(playerId, player);
+        }
+    }
+
+    /**
+     * Called on a socket thread. Hands game and UI work
+     * over to the JavaFX thread.
+     */
+    private void handleClientMessage(int clientId, Object rawMessage) {
+        Platform.runLater(() -> processClientMessage(clientId, rawMessage));
+    }
+
+    /** Runs on the JavaFX thread. */
+    private void processClientMessage(int clientId, Object rawMessage) {
+        if (returnedToLobby) {
+            return;
+        }
+
+        if (gameFinished) {
+            sendError(clientId, "The game has already ended.");
+        } else {
+            if (rawMessage instanceof PlayerAction) {
+                PlayerAction action = (PlayerAction) rawMessage;
+                String playerId = "client-" + clientId;
+                Player player = playersById.get(playerId);
+
+                if (player == null) {
+                    sendError(clientId, "You are not a player in this game.");
+                } else {
+                    if (gameEngine.getCurrentPlayer() != player) {
+                        sendError(clientId, "It is not your turn.");
+                    } else {
+                        try {
+                            if (action.getType() == ActionType.PLAY_CARD) {
+                                playCard(
+                                        player,
+                                        action.getCardId(),
+                                        action.getChosenColor()
+                                );
+                            } else {
+                                if (action.getType() == ActionType.DRAW_CARD) {
+                                    drawForCurrentPlayer();
+                                } else {
+                                    sendError(
+                                            clientId,
+                                            "Unsupported gameplay request."
+                                    );
+                                }
+                            }
+                        } catch (RuntimeException exception) {
+                            if (exception.getMessage() == null) {
+                                sendError(
+                                        clientId,
+                                        "That action could not be completed."
+                                );
+                            } else {
+                                sendError(clientId, exception.getMessage());
+                            }
+                        }
+                    }
+                }
+            } else {
+                sendError(clientId, "Invalid game message.");
+            }
+        }
+    }
+
+    private void stopGame() {
+        gameFinished = true;
+        botDelay.stop();
+    }
+
+    /** Called on a socket thread when a client disconnects. */
+    private void handleClientDisconnect(int clientId) {
+        lobbyManager.removeHuman(clientId);
+
+        Platform.runLater(() -> processClientDisconnect(clientId));
+    }
+
+    /**
+     * An AI takes over the disconnected player's cards
+     * for the remainder of the current match.
+     */
+    private void processClientDisconnect(int clientId) {
+        if (gameFinished) {
+            return;
+        }
+
+        String playerId = "client-" + clientId;
+        Player player = playersById.get(playerId);
+
+        if (player == null || botIds.contains(playerId)) {
+            return;
+        }
+
+        System.out.println(
+                player.getName() + " disconnected. An AI takes over.");
+
+        botIds.add(playerId);
+        player.setName(player.getName() + " (AI)");
+
+        refreshHostView();
+        sendInitialStates();
+        scheduleBotTurnIfNeeded();
+    }
+
+    private synchronized void playCard(
+            Player player,
+            String cardId,
+            String chosenColorName) {
+
+        if (gameFinished) {
+            throw new IllegalStateException("The game has ended.");
+        }
+
+        if (player == null
+                || gameEngine.getCurrentPlayer() != player) {
+            throw new IllegalArgumentException("It is not your turn.");
+        }
+
+        if (cardId == null) {
+            throw new IllegalArgumentException("No card was selected.");
+        }
+
+        Card card = player.getHand().stream()
+                .filter(candidate -> candidate.getId().equals(cardId))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "That card is not in your hand."
+                ));
+
+        if (drawnCard != null && card != drawnCard) {
+            throw new IllegalArgumentException(
+                    "You can only play the card you just drew, "
+                            + "or press Draw to pass."
+            );
+        }
+
+        if (!gameEngine.canPlayCard(card)) {
+            throw new IllegalArgumentException(
+                    "That card cannot be played now."
+            );
+        }
+
+        Card.Color chosenColor = null;
+
+        if (card.getColor() == Card.Color.WILD) {
+            if (player == playersById.get("host")) {
+                chosenColor = gameView.chooseWildColor();
+
+                if (chosenColor == null
+                        || chosenColor == Card.Color.WILD) {
+                    return;
+                }
+            } else {
+                chosenColor = CardText.parseWildColor(chosenColorName);
+            }
+        } else if (chosenColorName != null) {
+            throw new IllegalArgumentException(
+                    "A color can only be selected for a Wild card."
+            );
+        }
+
+        if (!gameEngine.playCard(card)) {
+            throw new IllegalArgumentException(
+                    "That card could not be played."
+            );
+        }
+
+        if (chosenColor != null) {
+            gameEngine.chooseColor(chosenColor);
+        }
+
+        boolean playedDrawnCard = card == drawnCard;
+        drawnCard = null;
+
+        lastAction = CardText.played(
+                player.getName(),
+                card,
+                chosenColor,
+                playedDrawnCard
+        );
+
+        // Apply card effects before calculating the final results.
+        gameEngine.completeTurn(card);
+
+        // The player who played the card remains the winner,
+        // even though completeTurn has advanced the current turn.
+        if (player.getHandSize() == 0) {
+            finishGame(player);
+            return;
+        }
+
+        refreshHostView();
+        sendInitialStates();
+        scheduleBotTurnIfNeeded();
+    }
+
+    private synchronized void drawForCurrentPlayer() {
+        if (gameFinished) {
+            return;
+        }
+
+        Player current = gameEngine.getCurrentPlayer();
+
+        if (current == null) {
+            return;
+        }
+
+        if (drawnCard != null) {
+            lastAction = current.getName() + " kept the card and passed";
+            drawnCard = null;
+            gameEngine.nextTurn();
+        } else {
+            Card drawn;
+
+            try {
+                drawn = gameEngine.drawCard();
+            } catch (IllegalStateException exception) {
+                lastAction = current.getName()
+                        + " could not draw (no cards left)";
+                gameEngine.nextTurn();
+
+                refreshHostView();
+                sendInitialStates();
+                scheduleBotTurnIfNeeded();
+                return;
+            }
+
+            lastAction = current.getName() + " drew a card";
+
+            if (gameEngine.canPlayCard(drawn)) {
+                drawnCard = drawn;
+            } else {
+                gameEngine.nextTurn();
+            }
+        }
+
+        refreshHostView();
+        sendInitialStates();
+        scheduleBotTurnIfNeeded();
+    }
+
+    private void scheduleBotTurnIfNeeded() {
+        if (gameFinished) {
+            return;
+        }
+
+        Player current = gameEngine.getCurrentPlayer();
+
+        if (current != null && botIds.contains(current.getId())) {
+            botDelay.playFromStart();
+        }
+    }
+
+    /** Lets the current AI take one turn on the JavaFX thread. */
+    private void takeBotTurn() {
+        if (gameFinished) {
+            return;
+        }
+
+        Player bot = gameEngine.getCurrentPlayer();
+
+        if (bot == null || !botIds.contains(bot.getId())) {
+            return;
+        }
+
+        drawnCard = null;
+
+        lastAction = BotTurnRunner.takeTurn(gameEngine, botStrategy, bot);
+
+        Player winner = gameEngine.getWinner();
+
+        if (winner != null) {
+            finishGame(winner);
+            return;
+        }
+
+        refreshHostView();
+        sendInitialStates();
+        scheduleBotTurnIfNeeded();
+    }
+
+    private void refreshHostView() {
+        Player host = playersById.get("host");
+        Player current = gameEngine.getCurrentPlayer();
+
+        if (host == null) {
+            throw new IllegalStateException(
+                    "The host player was not found."
+            );
+        }
+
+        // The banner shows only the last action.
+        // The highlighted player box indicates whose turn it is.
+        gameView.updateGameInfo(
+                host.getName(),
+                0,
+                gameEngine.getTopDiscardCard(),
+                gameEngine.getCurrentColor().name(),
+                CardText.actionBanner(lastAction)
+        );
+
+        List<Player> players = gameEngine.getPlayers();
+        List<String> playerNames = new ArrayList<>();
+        List<String> handSizes = new ArrayList<>();
+
+        for (Player player : players) {
+            playerNames.add(player.getName());
+            handSizes.add(Integer.toString(player.getHandSize()));
+        }
+
+        gameView.updatePlayerTurnOrder(
+                playerNames,
+                handSizes,
+                gameFinished ? -1 : players.indexOf(current),
+                players.indexOf(host),
+                gameEngine.getTurnDirection()
+        );
+
+        List<String> playableCardIds =
+                GameStateBuilder.getPlayableCardIds(
+                        gameEngine,
+                        host,
+                        gameFinished,
+                        drawnCard
+                );
+
+        gameView.showHand(host.getHand(), playableCardIds);
+        gameView.updateDrawPileCount(gameEngine.getDeckSize());
+
+        gameView.setPlayerControlsEnabled(
+                !gameFinished && current == host
+        );
+    }
+
+    private synchronized void sendInitialStates() {
+        Map<Integer, GameStateMessage> states =
+                GameStateBuilder.buildForClients(
+                        gameEngine,
+                        botIds,
+                        gameFinished,
+                        lastAction,
+                        drawnCard
+                );
+
+        for (Map.Entry<Integer, GameStateMessage> entry : states.entrySet()) {
+            try {
+                hostServer.sendToClient(entry.getKey(), entry.getValue());
+            } catch (IOException exception) {
+                System.err.println(
+                        "Could not send game state to client "
+                                + entry.getKey() + ": "
+                                + exception.getMessage());
+            }
+        }
+    }
+
+    private void finishGame(Player winner) {
+        if (gameFinished) {
+            return;
+        }
+
+        gameFinished = true;
+        botDelay.stop();
+        drawnCard = null;
+
+        List<Player> rankedPlayers =
+                new ArrayList<>(gameEngine.getPlayers());
+
+        rankedPlayers.remove(winner);
+        rankedPlayers.sort(
+                java.util.Comparator.comparingInt(Player::getHandSize)
+        );
+        rankedPlayers.add(0, winner);
+
+        List<MatchResultsMessage.Entry> networkEntries =
+                new ArrayList<>();
+
+        List<GameOverView.ResultEntry> viewEntries =
+                new ArrayList<>();
+
+        for (int i = 0; i < rankedPlayers.size(); i++) {
+            Player player = rankedPlayers.get(i);
+
+            String type = botIds.contains(player.getId())
+                    ? "AI"
+                    : "Human";
+
+            networkEntries.add(
+                    new MatchResultsMessage.Entry(
+                            i + 1,
+                            player.getName(),
+                            type,
+                            player.getHandSize()
+                    )
+            );
+
+            viewEntries.add(
+                    new GameOverView.ResultEntry(
+                            i + 1,
+                            player.getName(),
+                            type,
+                            player.getHandSize()
+                    )
+            );
+        }
+
+        String winnerType = botIds.contains(winner.getId())
+                ? "AI"
+                : "Human";
+
+        hostServer.broadcast(
+                new MatchResultsMessage(
+                        winner.getName(),
+                        winnerType,
+                        networkEntries
+                )
+        );
+
+        GameOverView resultsView = new GameOverView();
+
+        resultsView.setResults(
+                winner.getName(),
+                winnerType,
+                viewEntries
+        );
+
+        resultsView.getMainMenuButton().setOnAction(
+                event -> shutdown.confirmAndEnd()
+        );
+
+        resultsView.getReturnToLobbyButton().setOnAction(event -> {
+            if (returnedToLobby) {
+                return;
+            }
+
+            returnedToLobby = true;
+            botDelay.stop();
+            returnToLobbyAction.run();
+        });
+
+        stage.getScene().setRoot(resultsView.getRoot());
+    }
+
+    private void sendError(int clientId, String details) {
+        try {
+            hostServer.sendToClient(
+                    clientId,
+                    new NetworkResponse(
+                            NetworkResponse.ResponseType.ERROR,
+                            details,
+                            null,
+                            null
+                    )
+            );
+        } catch (IOException exception) {
+            System.err.println(
+                    "Could not send error: " + exception.getMessage());
+        }
+    }
+
+    private void showMessage(String title, String message) {
+        Platform.runLater(() -> {
+            Alert alert = new Alert(Alert.AlertType.INFORMATION);
+            alert.setTitle(title);
+            alert.setHeaderText(null);
+            alert.setContentText(message);
+            alert.showAndWait();
+        });
+    }
+}
