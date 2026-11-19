@@ -1,6 +1,5 @@
 package uno.view;
 
-import javafx.application.Platform;
 import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
@@ -8,7 +7,6 @@ import javafx.scene.control.Label;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
-import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 /**
@@ -21,7 +19,6 @@ public class MainMenuView {
     private final Button hostButton;
     private final Button joinButton;
     private final Button rulesButton;
-    private final Button exitButton;
 
     public MainMenuView() {
         root = new VBox();
@@ -30,15 +27,11 @@ public class MainMenuView {
         BorderPane layout = new BorderPane();
         VBox.setVgrow(layout, Priority.ALWAYS);
 
-        // Top-left Rules and top-right Exit.
+        // Rules button at the top left.
         rulesButton = new Button("[?] Rules");
-        exitButton = new Button("[X] Exit");
 
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-
-        HBox topRow = new HBox(rulesButton, spacer, exitButton);
-        topRow.setAlignment(Pos.CENTER);
+        HBox topRow = new HBox(rulesButton);
+        topRow.setAlignment(Pos.CENTER_LEFT);
         layout.setTop(topRow);
 
         // Centered title and navigation.
@@ -60,7 +53,6 @@ public class MainMenuView {
         root.getChildren().add(layout);
 
         rulesButton.setOnAction(event -> showRules());
-        exitButton.setOnAction(event -> Platform.exit());
     }
 
     private void showRules() {
@@ -111,9 +103,5 @@ public class MainMenuView {
 
     public Button getRulesButton() {
         return rulesButton;
-    }
-
-    public Button getExitButton() {
-        return exitButton;
     }
 }

@@ -8,7 +8,6 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.stage.Stage;
 import uno.view.LobbyView;
-import uno.view.MainMenuView;
 
 public class LobbyController {
 
@@ -17,6 +16,7 @@ public class LobbyController {
     private final HostServer hostServer;
     private final LobbyManager lobbyManager;
     private final LobbyCoordinator lobbyCoordinator;
+    private final HostShutdown shutdown;
 
     public LobbyController(
             LobbyView view,
@@ -30,6 +30,12 @@ public class LobbyController {
         this.hostServer = hostServer;
         this.lobbyManager = lobbyManager;
         this.lobbyCoordinator = lobbyCoordinator;
+
+        this.shutdown = new HostShutdown(
+                stage,
+                hostServer,
+                () -> view.getRoot().setDisable(true)
+        );
 
         installLobbyCloseHandler();
         setupButtonActions();
@@ -223,39 +229,19 @@ public class LobbyController {
     }
 
     /**
-     * Stops the server if the host closes the lobby window.
-     * Replaces the previous match's window-close handler.
+     * Installs the confirmation for closing the host's lobby window.
+     * Also replaces the previous match's window-close handler.
      */
     private void installLobbyCloseHandler() {
-        stage.setOnCloseRequest(event -> {
-            try {
-                hostServer.stop();
-            } catch (Exception exception) {
-                System.out.println(
-                        "Error stopping server: "
-                                + exception.getMessage());
-            }
-        });
+        shutdown.installWindowCloseHandler();
     }
 
     /**
-     * Stops the server and returns the host to the main menu.
+     * Asks before closing the hosted session and returning
+     * everyone to the main menu.
      */
     private void closeLobby() {
-        stage.setOnCloseRequest(null);
-
-        try {
-            hostServer.stop();
-        } catch (Exception exception) {
-            showError(
-                    "Error stopping server: "
-                            + exception.getMessage());
-        }
-
-        MainMenuView mainMenuView = new MainMenuView();
-        new MainMenuController(mainMenuView, stage);
-
-        stage.getScene().setRoot(mainMenuView.getRoot());
+        shutdown.confirmAndEnd();
     }
 
     private void showMessage(String message) {

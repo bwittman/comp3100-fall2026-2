@@ -3,6 +3,7 @@ package uno.controller;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonType;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 import uno.view.MainMenuView;
@@ -10,75 +11,112 @@ import uno.view.MainMenuView;
 import java.io.IOException;
 
 /**
- * Ends a hosted game for everyone: tells the players, stops the server,
- * and either returns to the main menu (Exit Game button) or closes the
- * whole program (window X button).
+ * Ends the hosted session for everyone.
+ * Can return the host to the main menu or close the program.
  */
 final class HostShutdown {
 
     private final Stage stage;
     private final HostServer hostServer;
     private final Runnable stopGame;
+
     private boolean closing = false;
+    private boolean confirmationOpen = false;
 
     /**
-     * @param stopGame called first, to stop anything that could still
-     *                 change the game (bot timers, game-over flag)
+     * @param stopGame stops game activity before shutting down,
+     *                 including bot timers
      */
-    HostShutdown(Stage stage, HostServer hostServer, Runnable stopGame) {
+    HostShutdown(
+            Stage stage,
+            HostServer hostServer,
+            Runnable stopGame) {
+
         this.stage = stage;
         this.hostServer = hostServer;
         this.stopGame = stopGame;
     }
 
-    /** Closing the window ends the game for everyone and quits. */
+    /** Asks before closing the hosted session and the program. */
     void installWindowCloseHandler() {
         stage.setOnCloseRequest(event -> {
             event.consume();
-            end(true);
+            confirmEnd(true);
         });
     }
 
-    /** Exit Game button: asks first, then ends the game for everyone. */
+    /** Used by the results screen's Main Menu button. */
     void confirmAndEnd() {
-        Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION);
-        confirmation.setTitle("Exit Game");
-        confirmation.setHeaderText("End the game for everyone?");
-        confirmation.setContentText(
-                "The current game will end and all players will return "
-                        + "to the main menu.");
+        confirmEnd(false);
+    }
 
-        confirmation.showAndWait().ifPresent(response -> {
-            if (response == javafx.scene.control.ButtonType.OK) {
-                end(false);
-            }
-        });
+    private void confirmEnd(boolean quitProgram) {
+        if (closing || confirmationOpen) {
+            return;
+        }
+
+        confirmationOpen = true;
+
+        Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION);
+        confirmation.initOwner(stage);
+
+        if (quitProgram) {
+            confirmation.setTitle("Close UNO");
+            confirmation.setHeaderText("Close UNO for this host?");
+            confirmation.setContentText(
+                    "This will end the hosted session. "
+                            + "Any current game will end, and all other "
+                            + "players will return to the main menu."
+            );
+        } else {
+            confirmation.setTitle("Main Menu");
+            confirmation.setHeaderText(
+                    "End the hosted session and return to the main menu?"
+            );
+            confirmation.setContentText(
+                    "All players will be disconnected from this lobby "
+                            + "and returned to the main menu."
+            );
+        }
+
+        boolean confirmed;
+
+        try {
+            confirmed = confirmation.showAndWait()
+                    .filter(response -> response == ButtonType.OK)
+                    .isPresent();
+        } finally {
+            confirmationOpen = false;
+        }
+
+        if (confirmed && !closing) {
+            end(quitProgram);
+        }
     }
 
     /**
-     * @param quitProgram true when the host closed the window (X button):
-     *                    the whole program then exits instead of showing
-     *                    the main menu.
+     * Stops game activity and notifies clients before
+     * closing their connections.
      */
     private void end(boolean quitProgram) {
         if (closing) {
-            return; // already shutting down (e.g. X clicked twice)
+            return;
         }
-        closing = true;
 
+        closing = true;
         stopGame.run();
 
-        // Tell the clients this was on purpose, not a lost connection.
         hostServer.broadcast(new NetworkResponse(
                 NetworkResponse.ResponseType.GAME_ENDED,
-                "The host ended the game.",
+                "The host ended the session.",
                 null,
                 null
         ));
 
-        // Give the message a moment to arrive before the sockets close.
+        // Brief delay before closing the connections.
         PauseTransition closeDelay =
                 new PauseTransition(Duration.millis(400));
+
         closeDelay.setOnFinished(event -> {
             if (quitProgram) {
                 stopServerAndQuit();
@@ -86,6 +124,7 @@ final class HostShutdown {
                 stopServerAndReturnToMenu();
             }
         });
+
         closeDelay.play();
     }
 
@@ -93,12 +132,11 @@ final class HostShutdown {
         stopServer();
 
         Platform.exit();
-        System.exit(0); // makes sure no leftover java.exe stays running
+        System.exit(0);
     }
 
     private void stopServerAndReturnToMenu() {
-        stage.setOnCloseRequest(null); // back to normal window closing
-
+        stage.setOnCloseRequest(null);
         stopServer();
 
         MainMenuView mainMenuView = new MainMenuView();
@@ -111,7 +149,9 @@ final class HostShutdown {
             hostServer.stop();
         } catch (IOException exception) {
             System.err.println(
-                    "Could not stop the server: " + exception.getMessage());
+                    "Could not stop the server: "
+                            + exception.getMessage()
+            );
         }
     }
 }

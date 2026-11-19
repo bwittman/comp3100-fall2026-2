@@ -69,9 +69,10 @@ public class MultiplayerGameController {
 
         botDelay.setOnFinished(event -> takeBotTurn());
 
-        gameView.getExitButton().setOnAction(
-                event -> shutdown.confirmAndEnd()
+        gameView.getReturnToLobbyButton().setOnAction(
+                event -> confirmReturnToLobby()
         );
+
         shutdown.installWindowCloseHandler();
 
         gameView.getDrawCardButton().setOnAction(event -> {
@@ -148,53 +149,140 @@ public class MultiplayerGameController {
             return;
         }
 
+        if (!(rawMessage instanceof PlayerAction action)) {
+            sendError(clientId, "Invalid game message.");
+            return;
+        }
+
+        String playerId = "client-" + clientId;
+        Player player = playersById.get(playerId);
+
+        if (player == null) {
+            sendError(clientId, "You are not a player in this game.");
+            return;
+        }
+
+        // Returning to the lobby is allowed during anyone's turn,
+        // including after the match has finished.
+        if (action.getType() == ActionType.RETURN_TO_LOBBY) {
+            returnClientToLobby(clientId, player);
+            return;
+        }
+
         if (gameFinished) {
             sendError(clientId, "The game has already ended.");
-        } else {
-            if (rawMessage instanceof PlayerAction) {
-                PlayerAction action = (PlayerAction) rawMessage;
-                String playerId = "client-" + clientId;
-                Player player = playersById.get(playerId);
-
-                if (player == null) {
-                    sendError(clientId, "You are not a player in this game.");
-                } else {
-                    if (gameEngine.getCurrentPlayer() != player) {
-                        sendError(clientId, "It is not your turn.");
-                    } else {
-                        try {
-                            if (action.getType() == ActionType.PLAY_CARD) {
-                                playCard(
-                                        player,
-                                        action.getCardId(),
-                                        action.getChosenColor()
-                                );
-                            } else {
-                                if (action.getType() == ActionType.DRAW_CARD) {
-                                    drawForCurrentPlayer();
-                                } else {
-                                    sendError(
-                                            clientId,
-                                            "Unsupported gameplay request."
-                                    );
-                                }
-                            }
-                        } catch (RuntimeException exception) {
-                            if (exception.getMessage() == null) {
-                                sendError(
-                                        clientId,
-                                        "That action could not be completed."
-                                );
-                            } else {
-                                sendError(clientId, exception.getMessage());
-                            }
-                        }
-                    }
-                }
-            } else {
-                sendError(clientId, "Invalid game message.");
-            }
+            return;
         }
+
+        // A client waiting in the lobby cannot control the AI
+        // that took over their cards.
+        if (botIds.contains(playerId)) {
+            sendError(
+                    clientId,
+                    "You have returned to the lobby. "
+                            + "An AI is finishing this match."
+            );
+            return;
+        }
+
+        if (gameEngine.getCurrentPlayer() != player) {
+            sendError(clientId, "It is not your turn.");
+            return;
+        }
+
+        try {
+            if (action.getType() == ActionType.PLAY_CARD) {
+                playCard(
+                        player,
+                        action.getCardId(),
+                        action.getChosenColor()
+                );
+            } else if (action.getType() == ActionType.DRAW_CARD) {
+                drawForCurrentPlayer();
+            } else {
+                sendError(clientId, "Unsupported gameplay request.");
+            }
+        } catch (RuntimeException exception) {
+            sendError(
+                    clientId,
+                    exception.getMessage() == null
+                            ? "That action could not be completed."
+                            : exception.getMessage()
+            );
+        }
+    }
+
+    /**
+     * Keeps the client connected in the lobby while an AI
+     * finishes their part of the current match.
+     */
+    private void returnClientToLobby(int clientId, Player player) {
+        boolean needsTakeover =
+                !gameFinished && !botIds.contains(player.getId());
+
+        if (needsTakeover) {
+            botIds.add(player.getId());
+            player.setName(player.getName() + " (AI)");
+        }
+
+        // Keep the human in lobbyManager so they can participate
+        // normally when the host starts the next match.
+        try {
+            hostServer.sendToClient(
+                    clientId,
+                    new NetworkResponse(
+                            NetworkResponse.ResponseType.RETURN_TO_LOBBY,
+                            "You returned to the lobby.",
+                            null,
+                            null
+                    )
+            );
+        } catch (IOException exception) {
+            System.err.println(
+                    "Could not confirm return to lobby for client "
+                            + clientId + ": "
+                            + exception.getMessage()
+            );
+        }
+
+        if (needsTakeover) {
+            refreshHostView();
+            sendInitialStates();
+            scheduleBotTurnIfNeeded();
+        }
+    }
+
+    /**
+     * Lets the host end the current match and return everyone to the lobby.
+     */
+    private void confirmReturnToLobby() {
+        if (returnedToLobby) {
+            return;
+        }
+
+        Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION);
+        confirmation.initOwner(stage);
+        confirmation.setTitle("Return to Lobby");
+        confirmation.setHeaderText(
+                "End the current game and return everyone to the lobby?"
+        );
+        confirmation.setContentText(
+                "The current match will end. Everyone will stay connected "
+                        + "so you can start another game."
+        );
+
+        confirmation.showAndWait().ifPresent(response -> {
+            if (response == javafx.scene.control.ButtonType.OK
+                    && !returnedToLobby) {
+
+                returnedToLobby = true;
+                stopGame();
+                drawnCard = null;
+                gameView.setPlayerControlsEnabled(false);
+
+                returnToLobbyAction.run();
+            }
+        });
     }
 
     private void stopGame() {
@@ -397,9 +485,30 @@ public class MultiplayerGameController {
             return;
         }
 
-        drawnCard = null;
+        // The human may have drawn a playable card before
+        // returning to the lobby or disconnecting.
+        if (drawnCard != null) {
+            if (gameEngine.canPlayCard(drawnCard)) {
+                String chosenColor = null;
 
-        lastAction = BotTurnRunner.takeTurn(gameEngine, botStrategy, bot);
+                if (drawnCard.getColor() == Card.Color.WILD) {
+                    chosenColor = gameEngine.getCurrentColor().name();
+                }
+
+                playCard(bot, drawnCard.getId(), chosenColor);
+            } else {
+                // Keep the drawn card and pass.
+                drawForCurrentPlayer();
+            }
+
+            return;
+        }
+
+        lastAction = BotTurnRunner.takeTurn(
+                gameEngine,
+                botStrategy,
+                bot
+        );
 
         Player winner = gameEngine.getWinner();
 

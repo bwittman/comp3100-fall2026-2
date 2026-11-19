@@ -33,7 +33,7 @@ public class GameView {
     );
 
     private final VBox root;
-    private final Button exitButton;
+    private final Button returnToLobbyButton;
     private final Button rulesButton;
     private final Button drawCardButton;
 
@@ -64,7 +64,7 @@ public class GameView {
         root.getStyleClass().addAll("screen", "game-screen");
 
         // Top navigation stays visible outside the scrolling content.
-        exitButton = new Button("< Exit Game");
+        returnToLobbyButton = new Button("< Return to Lobby");
 
         rulesButton = new Button("[?] Rules");
         rulesButton.setOnAction(event -> showRules());
@@ -73,7 +73,7 @@ public class GameView {
         HBox.setHgrow(topSpacer, Priority.ALWAYS);
 
         HBox topRow = new HBox(
-                12, exitButton, topSpacer, rulesButton
+                12, returnToLobbyButton, topSpacer, rulesButton
         );
         topRow.setAlignment(Pos.CENTER);
         topRow.setMinHeight(Region.USE_PREF_SIZE);
@@ -247,8 +247,8 @@ public class GameView {
         return root;
     }
 
-    public Button getExitButton() {
-        return exitButton;
+    public Button getReturnToLobbyButton() {
+        return returnToLobbyButton;
     }
 
     public Button getDrawCardButton() {

@@ -25,6 +25,10 @@ public class ClientLobbyController {
 
     private volatile boolean active = true;
     private boolean matchFinished = false;
+    private boolean waitingInLobby = true;
+    private boolean returnToLobbyPending = false;
+    private boolean closeConfirmationOpen = false;
+
     private GameView gameView;
 
     public ClientLobbyController(
@@ -40,9 +44,15 @@ public class ClientLobbyController {
 
         view.getLeaveButton().setOnAction(event -> leaveLobby());
 
-        stage.setOnCloseRequest(event -> quitProgram());
+        stage.setOnCloseRequest(event -> {
+            event.consume();
+            confirmQuitProgram();
+        });
 
-        Thread listenerThread = new Thread(this::listenForMessages);
+        Thread listenerThread = new Thread(
+                this::listenForMessages,
+                "UNO-Client-Listener"
+        );
         listenerThread.setDaemon(true);
         listenerThread.start();
     }
@@ -68,33 +78,41 @@ public class ClientLobbyController {
             return;
         }
 
-        if (message instanceof NetworkResponse) {
-            NetworkResponse response = (NetworkResponse) message;
-
+        if (message instanceof NetworkResponse response) {
             if (response.getType()
                     == NetworkResponse.ResponseType.START_GAME) {
+
                 matchFinished = false;
+                waitingInLobby = false;
+                returnToLobbyPending = false;
+                gameView = null;
                 handleGameStart();
 
             } else if (response.getType()
                     == NetworkResponse.ResponseType.RETURN_TO_LOBBY) {
+
                 showLobbyAfterMatch();
 
             } else if (response.getType()
                     == NetworkResponse.ResponseType.LOBBY_UPDATE) {
+
                 updateLobby(response);
 
             } else if (response.getType()
                     == NetworkResponse.ResponseType.GAME_ENDED) {
+
                 handleGameEnded(response);
 
             } else if (response.getType()
                     == NetworkResponse.ResponseType.GAME_OVER) {
 
-                if (response.getMessage() == null) {
-                    showMessage("Game Over", "The game has ended.");
-                } else {
-                    showMessage("Game Over", response.getMessage());
+                if (!waitingInLobby && !returnToLobbyPending) {
+                    showMessage(
+                            "Game Over",
+                            response.getMessage() == null
+                                    ? "The game has ended."
+                                    : response.getMessage()
+                    );
                 }
 
             } else if (response.getType()
@@ -111,13 +129,17 @@ public class ClientLobbyController {
                 );
             }
 
-        } else if (message instanceof GameStateMessage) {
-            if (!matchFinished) {
-                handleGameStateUpdate((GameStateMessage) message);
+        } else if (message instanceof GameStateMessage state) {
+            if (!matchFinished
+                    && !waitingInLobby
+                    && !returnToLobbyPending) {
+                handleGameStateUpdate(state);
             }
 
-        } else if (message instanceof MatchResultsMessage) {
-            handleMatchResults((MatchResultsMessage) message);
+        } else if (message instanceof MatchResultsMessage results) {
+            if (!waitingInLobby && !returnToLobbyPending) {
+                handleMatchResults(results);
+            }
 
         } else {
             System.out.println("Received an unknown message format.");
@@ -128,11 +150,12 @@ public class ClientLobbyController {
     private void handleGameEnded(NetworkResponse response) {
         active = false;
 
-        if (response.getMessage() == null) {
-            showMessage("Game Ended", "The host ended the game.");
-        } else {
-            showMessage("Game Ended", response.getMessage());
-        }
+        showMessage(
+                "Game Ended",
+                response.getMessage() == null
+                        ? "The host ended the game."
+                        : response.getMessage()
+        );
 
         returnToMenu();
     }
@@ -183,80 +206,101 @@ public class ClientLobbyController {
             return;
         }
 
+        waitingInLobby = true;
+        returnToLobbyPending = false;
         matchFinished = true;
-        gameView = null;
 
+        if (gameView != null) {
+            gameView.setPlayerControlsEnabled(false);
+        }
+
+        gameView = null;
         stage.getScene().setRoot(view.getRoot());
     }
 
     private void handleGameStart() {
-        if (active) {
-            if (gameView == null) {
-                gameView = new GameView();
-
-                gameView.updateGameInfo(
-                        playerName,
-                        0,
-                        new Card(Card.Color.RED, Card.Type.ZERO),
-                        "RED",
-                        "Starting game..."
-                );
-
-                gameView.showHand(
-                        Collections.emptyList(),
-                        Collections.emptyList()
-                );
-                gameView.updatePlayerCardCounts(
-                        Collections.emptyList(),
-                        Collections.emptyList()
-                );
-                gameView.setPlayerControlsEnabled(false);
-
-                gameView.setOnCardPlayed(this::requestPlayCard);
-                gameView.getDrawCardButton().setOnAction(
-                        event -> requestDrawCard()
-                );
-
-                // Leaving closes the connection. The host lets an AI
-                // take over this player's cards during the match.
-                gameView.getExitButton().setOnAction(
-                        event -> leaveGame()
-                );
-            }
-
-            stage.getScene().setRoot(gameView.getRoot());
+        if (!active || waitingInLobby || returnToLobbyPending) {
+            return;
         }
+
+        if (gameView == null) {
+            gameView = new GameView();
+
+            gameView.updateGameInfo(
+                    playerName,
+                    0,
+                    new Card(Card.Color.RED, Card.Type.ZERO),
+                    "RED",
+                    "Starting game..."
+            );
+
+            gameView.showHand(
+                    Collections.emptyList(),
+                    Collections.emptyList()
+            );
+
+            gameView.updatePlayerCardCounts(
+                    Collections.emptyList(),
+                    Collections.emptyList()
+            );
+
+            gameView.setPlayerControlsEnabled(false);
+
+            gameView.setOnCardPlayed(this::requestPlayCard);
+
+            gameView.getDrawCardButton().setOnAction(
+                    event -> requestDrawCard()
+            );
+
+            gameView.getReturnToLobbyButton().setOnAction(
+                    event -> confirmReturnToLobby()
+            );
+        }
+
+        stage.getScene().setRoot(gameView.getRoot());
     }
 
     private void requestPlayCard(Card card) {
-        if (active && !matchFinished) {
-            if (card != null) {
-                Card.Color chosenColor = null;
-                boolean validToProceed = true;
+        if (!active
+                || matchFinished
+                || waitingInLobby
+                || returnToLobbyPending
+                || card == null
+                || gameView == null) {
+            return;
+        }
 
-                if (card.getColor() == Card.Color.WILD) {
-                    Card.Color color = gameView.chooseWildColor();
+        GameView currentView = gameView;
+        Card.Color chosenColor = null;
 
-                    if (color == null) {
-                        validToProceed = false;
-                    } else {
-                        chosenColor = color;
-                    }
-                }
+        if (card.getColor() == Card.Color.WILD) {
+            chosenColor = currentView.chooseWildColor();
 
-                // The connection or match may have ended while
-                // the color picker was open.
-                if (validToProceed && active && !matchFinished) {
-                    sendGameplayRequest(
-                            PlayerAction.playCard(card.getId(), chosenColor)
-                    );
-                }
+            if (chosenColor == null) {
+                return;
             }
+        }
+
+        // The match or screen may have changed while
+        // the color picker was open.
+        if (active
+                && !matchFinished
+                && !waitingInLobby
+                && !returnToLobbyPending
+                && gameView == currentView) {
+
+            sendGameplayRequest(
+                    PlayerAction.playCard(card.getId(), chosenColor)
+            );
         }
     }
 
     private void requestDrawCard() {
-        if (active && !matchFinished) {
+        if (active
+                && !matchFinished
+                && !waitingInLobby
+                && !returnToLobbyPending) {
+
             sendGameplayRequest(PlayerAction.drawCard());
         }
     }
@@ -267,6 +311,7 @@ public class ClientLobbyController {
         } catch (IOException exception) {
             System.err.println("Could not send gameplay request:");
             exception.printStackTrace();
+
             showError(
                     "Could not send your move to the host. "
                             + "Check your connection."
@@ -275,7 +320,10 @@ public class ClientLobbyController {
     }
 
     private void handleGameStateUpdate(GameStateMessage message) {
-        if (!active || matchFinished) {
+        if (!active
+                || matchFinished
+                || waitingInLobby
+                || returnToLobbyPending) {
             return;
         }
 
@@ -293,6 +341,7 @@ public class ClientLobbyController {
                     || cardTypes == null
                     || cardIds.size() != cardColors.size()
                     || cardIds.size() != cardTypes.size()) {
+
                 throw new IllegalStateException(
                         "The host sent incomplete card information."
                 );
@@ -310,6 +359,7 @@ public class ClientLobbyController {
             if (message.getTopCardColor() == null
                     || message.getTopCardType() == null
                     || message.getCurrentColor() == null) {
+
                 throw new IllegalStateException(
                         "The host sent incomplete public game information."
                 );
@@ -329,6 +379,7 @@ public class ClientLobbyController {
                     || handSizes == null
                     || playerIds.size() != handSizes.size()
                     || playerIds.size() != playerNames.size()) {
+
                 throw new IllegalStateException(
                         "The host sent inconsistent player information."
                 );
@@ -355,7 +406,7 @@ public class ClientLobbyController {
                     message.getTurnDirection()
             );
 
-            // Show only the last action, without repeating turn information.
+            // Show only the last action.
             gameView.updateGameInfo(
                     message.getTargetPlayerName(),
                     0,
@@ -371,10 +422,69 @@ public class ClientLobbyController {
         } catch (RuntimeException exception) {
             System.err.println("Could not display game state:");
             exception.printStackTrace();
+
             showError(
                     "Could not display the game state: "
                             + exception.getMessage()
             );
+        }
+    }
+
+    /** Asks before leaving an ongoing match. */
+    private void confirmReturnToLobby() {
+        if (!active || waitingInLobby || returnToLobbyPending) {
+            return;
+        }
+
+        GameView currentView = gameView;
+
+        Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION);
+        confirmation.initOwner(stage);
+        confirmation.setTitle("Return to Lobby");
+        confirmation.setHeaderText("Return to the lobby?");
+        confirmation.setContentText(
+                "An AI will finish this match with your cards. "
+                        + "You will stay connected and can play "
+                        + "again when the host starts the next match."
+        );
+
+        confirmation.showAndWait().ifPresent(response -> {
+            if (response == javafx.scene.control.ButtonType.OK
+                    && active
+                    && !waitingInLobby
+                    && !returnToLobbyPending
+                    && gameView == currentView) {
+
+                requestReturnToLobby();
+            }
+        });
+    }
+
+    /** Requests a return and waits for the host's confirmation. */
+    private void requestReturnToLobby() {
+        if (!active || waitingInLobby || returnToLobbyPending) {
+            return;
+        }
+
+        returnToLobbyPending = true;
+
+        // Prevent further moves while the host processes the request.
+        matchFinished = true;
+
+        if (gameView != null) {
+            gameView.setPlayerControlsEnabled(false);
+            gameView.getReturnToLobbyButton().setDisable(true);
+        }
+
+        try {
+            connection.send(PlayerAction.returnToLobby());
+        } catch (IOException exception) {
+            System.err.println(
+                    "Could not send return-to-lobby request: "
+                            + exception.getMessage()
+            );
+
+            handleConnectionLost();
         }
     }
 
@@ -389,6 +499,7 @@ public class ClientLobbyController {
 
     private void showMessage(String title, String message) {
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.initOwner(stage);
         alert.setTitle(title);
         alert.setHeaderText(null);
         alert.setContentText(message);
@@ -403,6 +514,7 @@ public class ClientLobbyController {
         active = false;
 
         Alert alert = new Alert(Alert.AlertType.ERROR);
+        alert.initOwner(stage);
         alert.setTitle("UNO");
         alert.setHeaderText("Connection Lost");
         alert.setContentText(
@@ -418,20 +530,49 @@ public class ClientLobbyController {
         returnToMenu();
     }
 
-    /** Leaves a running game after the player confirms. */
-    private void leaveGame() {
-        Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION);
-        confirmation.setTitle("Leave Game");
-        confirmation.setHeaderText("Leave this game?");
-        confirmation.setContentText(
-                "An AI will take over your cards."
-        );
+    /** Asks before disconnecting and closing UNO. */
+    private void confirmQuitProgram() {
+        if (closeConfirmationOpen) {
+            return;
+        }
 
-        confirmation.showAndWait().ifPresent(response -> {
-            if (response == javafx.scene.control.ButtonType.OK) {
-                returnToMenu();
-            }
-        });
+        closeConfirmationOpen = true;
+
+        Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION);
+        confirmation.initOwner(stage);
+        confirmation.setTitle("Close UNO");
+        confirmation.setHeaderText("Close UNO?");
+
+        if (active
+                && !waitingInLobby
+                && !matchFinished
+                && !returnToLobbyPending) {
+
+            confirmation.setContentText(
+                    "You will disconnect from the host. "
+                            + "An AI will take over your cards "
+                            + "if the match is still running."
+            );
+        } else {
+            confirmation.setContentText(
+                    "You will leave the session and close the program."
+            );
+        }
+
+        boolean confirmed;
+
+        try {
+            confirmed = confirmation.showAndWait()
+                    .filter(response ->
+                            response == javafx.scene.control.ButtonType.OK)
+                    .isPresent();
+        } finally {
+            closeConfirmationOpen = false;
+        }
+
+        if (confirmed) {
+            quitProgram();
+        }
     }
 
     /** X button: disconnect, then shut the whole program down. */
@@ -485,7 +626,7 @@ public class ClientLobbyController {
     }
 
     private void handleMatchResults(MatchResultsMessage message) {
-        if (!active) {
+        if (!active || waitingInLobby || returnToLobbyPending) {
             return;
         }
 
