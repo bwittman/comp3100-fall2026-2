@@ -76,7 +76,7 @@ public class MainMenuView {
                         + "this only when you have no card matching the "
                         + "active color.\n\n"
                         + "Drawing: Draw one card. If it is playable, you "
-                        + "may play that card or press Draw Card again to "
+                        + "may play that card or press Keep Card to "
                         + "keep it and pass. An unplayable drawn card "
                         + "automatically ends your turn."
         );

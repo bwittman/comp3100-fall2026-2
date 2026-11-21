@@ -352,7 +352,7 @@ public class MultiplayerGameController {
         if (drawnCard != null && card != drawnCard) {
             throw new IllegalArgumentException(
                     "You can only play the card you just drew, "
-                            + "or press Draw to pass."
+                            + "or press Keep Card to pass."
             );
         }
 
@@ -568,6 +568,9 @@ public class MultiplayerGameController {
                 );
 
         gameView.showHand(host.getHand(), playableCardIds);
+        gameView.setKeepCardAvailable(
+                drawnCard != null && !playableCardIds.isEmpty()
+        );
         gameView.updateDrawPileCount(gameEngine.getDeckSize());
 
         gameView.setPlayerControlsEnabled(

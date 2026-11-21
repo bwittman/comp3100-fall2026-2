@@ -417,6 +417,7 @@ public class ClientLobbyController {
 
             gameView.showHand(hand, message.getPlayableCardIds());
             gameView.updateDrawPileCount(message.getDrawPileSize());
+            gameView.setKeepCardAvailable(myTurn && message.canKeepDrawnCard());
             gameView.setPlayerControlsEnabled(myTurn);
 
         } catch (RuntimeException exception) {

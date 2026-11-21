@@ -30,6 +30,8 @@ public class GameStateMessage implements Serializable {
     // IDs of cards this client is currently allowed to play.
     private final List<String> playableCardIds;
 
+    private final boolean canKeepDrawnCard;
+
     // Public information shown on every screen.
     private final List<String> playerNames;
     private final String lastAction;
@@ -150,7 +152,8 @@ public class GameStateMessage implements Serializable {
             String lastAction,
             int drawPileSize,
             int turnDirection,
-            List<String> playableCardIds) {
+            List<String> playableCardIds,
+            boolean canKeepDrawnCard) {
 
         this.topCardId = topCardId;
         this.topCardColor = topCardColor;
@@ -195,6 +198,43 @@ public class GameStateMessage implements Serializable {
 
         this.lastAction = lastAction;
         this.drawPileSize = drawPileSize;
+        this.canKeepDrawnCard = canKeepDrawnCard;
+    }
+
+    public GameStateMessage(
+            String targetPlayerId,
+            String targetPlayerName,
+            String topCardId,
+            String topCardColor,
+            String topCardType,
+            String currentColor,
+            int currentPlayerIndex,
+            List<String> playerIds,
+            List<String> playerHandSizes,
+            boolean gameFinished,
+            String winnerId,
+            List<String> handCardIds,
+            List<String> handCardColors,
+            List<String> handCardTypes,
+            List<String> playerNames,
+            String lastAction,
+            int drawPileSize,
+            int turnDirection,
+            List<String> playableCardIds) {
+
+        this(
+                targetPlayerId, targetPlayerName,
+                topCardId, topCardColor, topCardType, currentColor,
+                currentPlayerIndex, playerIds, playerHandSizes,
+                gameFinished, winnerId,
+                handCardIds, handCardColors, handCardTypes,
+                playerNames, lastAction, drawPileSize,
+                turnDirection, playableCardIds, false
+        );
+    }
+
+    public boolean canKeepDrawnCard() {
+        return canKeepDrawnCard;
     }
 
     public List<String> getHandCardIds() {

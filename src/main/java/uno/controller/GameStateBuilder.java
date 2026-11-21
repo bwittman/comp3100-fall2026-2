@@ -123,7 +123,8 @@ final class GameStateBuilder {
                             lastAction,
                             gameEngine.getDeckSize(),
                             gameEngine.getTurnDirection(),
-                            playableCardIds
+                            playableCardIds,
+                            drawnCard != null && !playableCardIds.isEmpty()
                     ));
                 }
             }

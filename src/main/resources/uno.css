@@ -226,6 +226,24 @@
 .button.discard-pile:disabled {
     -fx-opacity: 1;
 }
+.button.uno-card.card-with-image {
+    -fx-background-color: transparent;
+    -fx-border-style: none;
+    -fx-padding: 0;
+}
+
+.button.uno-card.card-with-image:focused {
+    -fx-opacity: 0.85;
+}
+
+.game-hand-cards .button.uno-card.card-with-image.card-disabled {
+    -fx-background-color: transparent;
+    -fx-border-style: none;
+}
+
+.game-hand-cards .card-with-image.card-disabled .card-face {
+    -fx-opacity: 0.55;
+}
 
 /* =========================================
    Draw pile
@@ -252,6 +270,14 @@
     -fx-font-size: 18px;
     -fx-font-weight: bold;
     -fx-alignment: center;
+}
+.label.draw-pile-back {
+    -fx-background-color: transparent;
+    -fx-border-style: none;
+    -fx-background-image: url("cards/BACK.png");
+    -fx-background-repeat: no-repeat;
+    -fx-background-position: center;
+    -fx-background-size: contain;
 }
 
 /* =========================================

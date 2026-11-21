@@ -7,6 +7,7 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -110,7 +111,17 @@ public class LobbyView {
 
         StackPane center = new StackPane(lobbyPanel);
         center.getStyleClass().add("lobby-center");
-        root.setCenter(center);
+        center.setMinHeight(Region.USE_PREF_SIZE);
+
+        ScrollPane centerScroll = new ScrollPane(center);
+        centerScroll.setFitToWidth(true);
+        centerScroll.setFitToHeight(true);
+        centerScroll.setMinSize(0, 0);
+        centerScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        centerScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        centerScroll.getStyleClass().add("hand-scroll");
+
+        root.setCenter(centerScroll);
 
         // Bottom navigation.
         cancelButton = new Button("< Leave Lobby");

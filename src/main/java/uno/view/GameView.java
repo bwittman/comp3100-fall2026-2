@@ -12,6 +12,9 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.scene.control.ContentDisplay;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 
 import uno.model.Card;
 
@@ -23,6 +26,8 @@ import java.util.Set;
 import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.HashMap;
+import java.util.Map;
 
 public class GameView {
 
@@ -48,6 +53,8 @@ public class GameView {
 
     private String discardColorStyle;
     private String activeColorStyle;
+
+    private final Map<String, Image> cardImages = new HashMap<>();
 
     private final List<Button> handButtons = new ArrayList<>();
     private Consumer<Card> onCardPlayed = card -> {};
@@ -117,9 +124,9 @@ public class GameView {
         Label drawHeading = new Label("Draw Pile");
         drawHeading.getStyleClass().add("pile-label");
 
-        drawPile = new Label("DRAW\nPILE");
-        drawPile.getStyleClass().add("pile");
-        drawPile.setWrapText(true);
+        drawPile = new Label();
+        drawPile.getStyleClass().addAll("pile", "draw-pile-back");
+        drawPile.setAccessibleText("Draw pile");
 
         drawCardButton = new Button("Draw Card");
         drawCardButton.setDisable(true);
@@ -172,6 +179,8 @@ public class GameView {
         );
         gameArea.setAlignment(Pos.CENTER);
         gameArea.setMinWidth(0);
+        gameArea.setMaxWidth(880);
+        VBox.setVgrow(gameArea, Priority.ALWAYS);
         gameArea.setMinHeight(Region.USE_PREF_SIZE);
         gameArea.getStyleClass().add("game-table-area");
 
@@ -181,20 +190,16 @@ public class GameView {
         handLabel.getStyleClass().add("game-section-title");
 
         handCards = new HBox(10);
-        handCards.setAlignment(Pos.CENTER_LEFT);
+        handCards.setAlignment(Pos.CENTER);
 
         // Preserve the full width of the cards so overflow scrolls.
         handCards.setMinWidth(Region.USE_PREF_SIZE);
         handCards.getStyleClass().add("game-hand-cards");
 
         ScrollPane handScroll = new ScrollPane(handCards);
-        handScroll.setHbarPolicy(
-                ScrollPane.ScrollBarPolicy.ALWAYS
-        );
-        handScroll.setVbarPolicy(
-                ScrollPane.ScrollBarPolicy.NEVER
-        );
-        handScroll.setFitToWidth(false);
+        handScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        handScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        handScroll.setFitToWidth(true);
         handScroll.setFitToHeight(true);
 
         // Reserve enough space for the complete cards and scrollbar.
@@ -218,6 +223,7 @@ public class GameView {
         VBox content = new VBox(
                 14, playersArea, gameArea, handArea
         );
+        content.setAlignment(Pos.TOP_CENTER);
         content.setFillWidth(true);
         content.setMinWidth(0);
         content.setMaxWidth(Double.MAX_VALUE);
@@ -225,7 +231,7 @@ public class GameView {
 
         ScrollPane contentScroll = new ScrollPane(content);
         contentScroll.setFitToWidth(true);
-        contentScroll.setFitToHeight(false);
+        contentScroll.setFitToHeight(true);
         contentScroll.setHbarPolicy(
                 ScrollPane.ScrollBarPolicy.NEVER
         );
@@ -255,6 +261,10 @@ public class GameView {
         return drawCardButton;
     }
 
+    public void setKeepCardAvailable(boolean available) {
+        drawCardButton.setText(available ? "Keep Card" : "Draw Card");
+    }
+
     public void setOnCardPlayed(Consumer<Card> callback) {
         onCardPlayed = callback == null ? card -> {} : callback;
     }
@@ -270,7 +280,7 @@ public class GameView {
         updateActionBanner(message);
 
         if (topCard != null) {
-            discardPile.setText(getCardText(topCard));
+            setCardFace(discardPile, topCard);
 
             if (discardColorStyle != null) {
                 discardPile.getStyleClass().remove(discardColorStyle);
@@ -484,7 +494,8 @@ public class GameView {
         }
 
         for (Card card : cards) {
-            Button cardButton = new Button(getCardText(card));
+            Button cardButton = new Button();
+            setCardFace(cardButton, card);
             cardButton.setWrapText(true);
             cardButton.setUserData(card.getId());
             cardButton.getStyleClass().addAll(
@@ -528,6 +539,70 @@ public class GameView {
 
     public List<Button> getHandButtons() {
         return handButtons;
+    }
+
+    private void setCardFace(Button button, Card card) {
+        String text = getCardText(card);
+        button.setText(text);
+        button.setAccessibleText(
+                card.getColor() == Card.Color.WILD
+                        ? text.replace('\n', ' ')
+                        : card.getColor().name() + " " + text
+        );
+
+        Image image = cardImages.computeIfAbsent(
+                getCardImageFileName(card), this::loadCardImage
+        );
+
+        if (image == null) {
+            button.setGraphic(null);
+            button.setContentDisplay(ContentDisplay.TEXT_ONLY);
+            button.getStyleClass().remove("card-with-image");
+            return;
+        }
+
+        ImageView picture = new ImageView(image);
+        picture.setFitWidth(86);
+        picture.setFitHeight(121);
+        picture.setPreserveRatio(true);
+        picture.setSmooth(true);
+        picture.setMouseTransparent(true);
+        picture.getStyleClass().add("card-face");
+
+        button.setGraphic(picture);
+        button.setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
+
+        if (!button.getStyleClass().contains("card-with-image")) {
+            button.getStyleClass().add("card-with-image");
+        }
+    }
+
+    private Image loadCardImage(String fileName) {
+        var resource = GameView.class.getResource("/cards/" + fileName);
+
+        if (resource == null) {
+            return null;
+        }
+
+        Image image = new Image(resource.toExternalForm());
+        return image.isError() ? null : image;
+    }
+
+    private String getCardImageFileName(Card card) {
+        return switch (card.getType()) {
+            case WILD -> "WC.png";
+            case WILD_DRAW_FOUR -> "W4.png";
+            default -> {
+                String color = card.getColor().name().substring(0, 1);
+                String value = switch (card.getType()) {
+                    case SKIP -> "S";
+                    case REVERSE -> "R";
+                    case DRAW_TWO -> "A2";
+                    default -> getCardText(card);
+                };
+                yield color + value + ".png";
+            }
+        };
     }
 
     private String getCardText(Card card) {
@@ -621,7 +696,9 @@ public class GameView {
     }
 
     public void updateDrawPileCount(int remainingCards) {
-        drawPile.setText("DRAW\n" + remainingCards);
+        drawPile.setAccessibleText(
+                "Draw pile, " + remainingCards + " cards remaining"
+        );
     }
 
     private void showRules() {
@@ -643,7 +720,7 @@ public class GameView {
                         + "draws 4 cards and loses their turn. Play this only "
                         + "when you have no card matching the active color.\n\n"
                         + "Draw one card. In multiplayer, if it is playable, "
-                        + "play it or press Draw Card again to keep it and pass. "
+                        + "play it or press Keep Card to keep it and pass. "
                         + "An unplayable drawn card ends your turn."
         );
 
