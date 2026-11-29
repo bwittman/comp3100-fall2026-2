@@ -617,7 +617,35 @@
 }
 
 .game-table-area {
-    -fx-padding: 8px 20px;
+    -fx-padding: 22px 26px;
+    -fx-background-color:
+            linear-gradient(to bottom, #714A31, #332018),
+            linear-gradient(to bottom, #A47550, #583925),
+            radial-gradient(center 50% 40%, radius 80%, #28694F, #103B2E);
+    -fx-background-insets: 0, 2px, 9px;
+    -fx-background-radius: 24px, 22px, 15px;
+}
+
+.game-table-area .pile-label,
+.game-table-area .active-color-heading,
+.game-table-area .active-color-value {
+    -fx-text-fill: #F4F8F1;
+}
+
+.game-table-area .active-color-value.color-red {
+    -fx-text-fill: #FFA8A1;
+}
+
+.game-table-area .active-color-value.color-blue {
+    -fx-text-fill: #A8D0FF;
+}
+
+.game-table-area .active-color-value.color-green {
+    -fx-text-fill: #A9EDB7;
+}
+
+.game-table-area .active-color-value.color-yellow {
+    -fx-text-fill: #FFE28A;
 }
 
 .game-hand-area {
