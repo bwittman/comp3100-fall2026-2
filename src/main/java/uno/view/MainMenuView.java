@@ -23,6 +23,7 @@ public class MainMenuView {
     public MainMenuView() {
         root = new VBox();
         root.getStyleClass().add("screen");
+        root.getStyleClass().add("main-menu-screen");
 
         BorderPane layout = new BorderPane();
         VBox.setVgrow(layout, Priority.ALWAYS);
@@ -32,6 +33,10 @@ public class MainMenuView {
 
         HBox topRow = new HBox(rulesButton);
         topRow.setAlignment(Pos.CENTER_LEFT);
+        Button musicButton = new Button("Mute Music");
+        musicButton.setId("music-button");
+        topRow.getChildren().add(musicButton);
+
         layout.setTop(topRow);
 
         // Centered title and navigation.

@@ -90,6 +90,10 @@ public class JoinGameView {
                 statusLabel
         );
 
+        Button musicButton = new Button("Mute Music");
+        musicButton.setId("music-button");
+        setupPanel.getChildren().add(musicButton);
+
         root.getChildren().add(setupPanel);
     }
 

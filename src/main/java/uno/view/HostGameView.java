@@ -75,6 +75,10 @@ public class HostGameView {
         buttons.getStyleClass().add("host-setup-buttons");
 
         setupPanel.getChildren().addAll(title, fields, buttons);
+        Button musicButton = new Button("Mute Music");
+        musicButton.setId("music-button");
+        setupPanel.getChildren().add(musicButton);
+
         root.getChildren().add(setupPanel);
     }
 

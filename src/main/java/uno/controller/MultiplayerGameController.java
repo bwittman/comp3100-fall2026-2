@@ -576,6 +576,11 @@ public class MultiplayerGameController {
         gameView.setPlayerControlsEnabled(
                 !gameFinished && current == host
         );
+        gameView.updateSoundState(
+                gameEngine.getTopDiscardCard().getId(),
+                host.getHandSize(),
+                !gameFinished && current == host
+        );
     }
 
     private synchronized void sendInitialStates() {
@@ -608,6 +613,8 @@ public class MultiplayerGameController {
         gameFinished = true;
         botDelay.stop();
         drawnCard = null;
+        refreshHostView();
+        sendInitialStates();
 
         List<Player> rankedPlayers =
                 new ArrayList<>(gameEngine.getPlayers());

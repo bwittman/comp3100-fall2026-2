@@ -117,6 +117,10 @@ public class ClientLobbyView {
         bottomBar.setAlignment(Pos.CENTER);
         bottomBar.getStyleClass().add("lobby-bottom-bar");
 
+        Button musicButton = new Button("Mute Music");
+        musicButton.setId("music-button");
+        bottomBar.getChildren().add(1, musicButton);
+
         layout.setBottom(bottomBar);
     }
 

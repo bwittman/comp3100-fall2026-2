@@ -419,6 +419,7 @@ public class ClientLobbyController {
             gameView.updateDrawPileCount(message.getDrawPileSize());
             gameView.setKeepCardAvailable(myTurn && message.canKeepDrawnCard());
             gameView.setPlayerControlsEnabled(myTurn);
+            gameView.updateSoundState(message.getTopCardId(), hand.size(), myTurn);
 
         } catch (RuntimeException exception) {
             System.err.println("Could not display game state:");

@@ -1,34 +1,68 @@
 package uno;
 
 import javafx.application.Application;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.stage.Stage;
 import uno.controller.MainMenuController;
 import uno.view.MainMenuView;
-
-/**
- * You run main to run the app.
- * Starts JavaFx
- * All screen specific UI is handled by view classes (so not here)
- * */
+import javafx.event.ActionEvent;
 
 public class Main extends Application {
+
+    private final BackgroundMusic music = new BackgroundMusic();
 
     @Override
     public void start(Stage stage) {
         MainMenuView mainMenuView = new MainMenuView();
-        MainMenuController mainMenuController = new MainMenuController(mainMenuView,stage);
+        new MainMenuController(mainMenuView, stage);
+        SoundEffects.load();
         Scene scene = new Scene(mainMenuView.getRoot(), 900, 720);
+        scene.addEventFilter(ActionEvent.ACTION, event -> {
+            if (event.getTarget() instanceof Button button
+                    && !button.getStyleClass().contains("uno-card")
+                    && !button.getStyleClass().contains("gameplay-button")) {
+                SoundEffects.play(SoundEffects.Effect.BUTTON_CLICK);
+            }
+        });
+        scene.getStylesheets().add(
+                getClass().getResource("/uno.css").toExternalForm()
+        );
 
-        //add css
-        scene.getStylesheets().add(getClass().getResource("/uno.css").toExternalForm());
         stage.setTitle("UNO");
         stage.setScene(scene);
         stage.setResizable(true);
         stage.setMinWidth(640);
         stage.setMinHeight(540);
 
+        scene.rootProperty().addListener(
+                (observable, oldRoot, newRoot) -> updateScreen(newRoot)
+        );
+        updateScreen(scene.getRoot());
+
         stage.show();
+    }
+
+    private void updateScreen(Parent root) {
+        music.updateFor(root);
+
+        if (root.lookup("#music-button") instanceof Button button) {
+            button.setText(music.isMuted() ? "Unmute Music" : "Mute Music");
+
+            button.setOnAction(event -> {
+                boolean muted = !music.isMuted();
+                music.setMuted(muted);
+                music.updateFor(root);
+                button.setText(muted ? "Unmute Music" : "Mute Music");
+            });
+        }
+    }
+
+    @Override
+    public void stop() {
+        music.stop();
+        SoundEffects.close();
     }
 
     public static void main(String[] args) {

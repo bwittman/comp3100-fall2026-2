@@ -28,6 +28,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.HashMap;
 import java.util.Map;
+import uno.SoundEffects;
 
 public class GameView {
 
@@ -60,7 +61,9 @@ public class GameView {
     private Consumer<Card> onCardPlayed = card -> {};
 
     private boolean playerControlsEnabled = false;
-
+    private String previousDiscardId;
+    private int previousHandSize = -1;
+    private boolean wasMyTurn;
     // Null supports older controllers without playable-card IDs.
     // An empty set means no hand cards are playable.
     private Set<String> playableCardIds;
@@ -79,8 +82,11 @@ public class GameView {
         Region topSpacer = new Region();
         HBox.setHgrow(topSpacer, Priority.ALWAYS);
 
+        Button musicButton = new Button("Mute Music");
+        musicButton.setId("music-button");
+
         HBox topRow = new HBox(
-                12, returnToLobbyButton, topSpacer, rulesButton
+                12, returnToLobbyButton, topSpacer, musicButton, rulesButton
         );
         topRow.setAlignment(Pos.CENTER);
         topRow.setMinHeight(Region.USE_PREF_SIZE);
@@ -129,6 +135,7 @@ public class GameView {
         drawPile.setAccessibleText("Draw pile");
 
         drawCardButton = new Button("Draw Card");
+        drawCardButton.getStyleClass().add("gameplay-button");
         drawCardButton.setDisable(true);
 
         VBox drawArea = new VBox(
@@ -684,6 +691,25 @@ public class GameView {
         });
 
         return button;
+    }
+
+    public void updateSoundState(String discardId, int handSize, boolean myTurn) {
+        if (previousDiscardId != null && discardId != null
+                && !previousDiscardId.equals(discardId)) {
+            SoundEffects.play(SoundEffects.Effect.PLAY_CARD);
+        }
+
+        if (previousHandSize >= 0 && handSize > previousHandSize) {
+            SoundEffects.play(SoundEffects.Effect.DRAW_CARD);
+        }
+
+        if (myTurn && !wasMyTurn) {
+            SoundEffects.play(SoundEffects.Effect.YOUR_TURN);
+        }
+
+        previousDiscardId = discardId;
+        previousHandSize = handSize;
+        wasMyTurn = myTurn;
     }
 
     public void setPlayerControlsEnabled(boolean enabled) {
