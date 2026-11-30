@@ -170,15 +170,6 @@ public class LobbyManager {
     }
 
     /**
-     * Calculates how many additional participants can join the lobby.
-     *
-     * @return the number of available player slots
-     */
-    public synchronized int getAvailableSlots() {
-        return maxPlayers - players.size();
-    }
-
-    /**
      * Returns the maximum number of participants allowed in the lobby.
      *
      * @return the configured maximum player count

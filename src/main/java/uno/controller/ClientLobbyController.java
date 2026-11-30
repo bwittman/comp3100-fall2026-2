@@ -8,6 +8,7 @@ import uno.view.GameOverView;
 
 import javafx.application.Platform;
 import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.stage.Stage;
 
@@ -103,17 +104,6 @@ public class ClientLobbyController {
 
                 handleGameEnded(response);
 
-            } else if (response.getType()
-                    == NetworkResponse.ResponseType.GAME_OVER) {
-
-                if (!waitingInLobby && !returnToLobbyPending) {
-                    showMessage(
-                            "Game Over",
-                            response.getMessage() == null
-                                    ? "The game has ended."
-                                    : response.getMessage()
-                    );
-                }
 
             } else if (response.getType()
                     == NetworkResponse.ResponseType.ERROR
@@ -228,7 +218,6 @@ public class ClientLobbyController {
 
             gameView.updateGameInfo(
                     playerName,
-                    0,
                     new Card(Card.Color.RED, Card.Type.ZERO),
                     "RED",
                     "Starting game..."
@@ -239,14 +228,11 @@ public class ClientLobbyController {
                     Collections.emptyList()
             );
 
-            gameView.updatePlayerCardCounts(
-                    Collections.emptyList(),
-                    Collections.emptyList()
-            );
-
             gameView.setPlayerControlsEnabled(false);
 
-            gameView.setOnCardPlayed(this::requestPlayCard);
+            gameView.getRulesButton().setOnAction(
+                    event -> RulesDialog.showGameRules(stage)
+            );
 
             gameView.getDrawCardButton().setOnAction(
                     event -> requestDrawCard()
@@ -274,7 +260,7 @@ public class ClientLobbyController {
         Card.Color chosenColor = null;
 
         if (card.getColor() == Card.Color.WILD) {
-            chosenColor = currentView.chooseWildColor();
+            chosenColor = ColorChooser.choose(stage);
 
             if (chosenColor == null) {
                 return;
@@ -332,60 +318,12 @@ public class ClientLobbyController {
         }
 
         try {
-            List<String> cardIds = message.getHandCardIds();
-            List<String> cardColors = message.getHandCardColors();
-            List<String> cardTypes = message.getHandCardTypes();
+            // The cards arrive with the host's IDs, so they can be
+            // sent straight back when the player picks one.
+            List<Card> hand = message.getHand();
 
-            if (cardIds == null
-                    || cardColors == null
-                    || cardTypes == null
-                    || cardIds.size() != cardColors.size()
-                    || cardIds.size() != cardTypes.size()) {
-
-                throw new IllegalStateException(
-                        "The host sent incomplete card information."
-                );
-            }
-
-            List<Card> hand = new ArrayList<>();
-
-            for (int i = 0; i < cardIds.size(); i++) {
-                Card.Color color = Card.Color.valueOf(cardColors.get(i));
-                Card.Type type = Card.Type.valueOf(cardTypes.get(i));
-
-                hand.add(new CardWithId(cardIds.get(i), color, type));
-            }
-
-            if (message.getTopCardColor() == null
-                    || message.getTopCardType() == null
-                    || message.getCurrentColor() == null) {
-
-                throw new IllegalStateException(
-                        "The host sent incomplete public game information."
-                );
-            }
-
-            Card topCard = new Card(
-                    Card.Color.valueOf(message.getTopCardColor()),
-                    Card.Type.valueOf(message.getTopCardType())
-            );
-
-            List<String> playerIds = message.getPlayerIds();
-            List<String> playerNames = message.getPlayerNames();
-            List<String> handSizes = message.getPlayerHandSizes();
-
-            if (playerIds == null
-                    || playerNames == null
-                    || handSizes == null
-                    || playerIds.size() != handSizes.size()
-                    || playerIds.size() != playerNames.size()) {
-
-                throw new IllegalStateException(
-                        "The host sent inconsistent player information."
-                );
-            }
-
-            int myIndex = playerIds.indexOf(message.getTargetPlayerId());
+            int myIndex = message.getPlayerIds()
+                    .indexOf(message.getTargetPlayerId());
 
             if (myIndex < 0) {
                 throw new IllegalStateException(
@@ -399,8 +337,8 @@ public class ClientLobbyController {
 
             // The highlighted player box indicates whose turn it is.
             gameView.updatePlayerTurnOrder(
-                    playerNames,
-                    handSizes,
+                    message.getPlayerNames(),
+                    message.getPlayerHandSizes(),
                     gameOver ? -1 : currentIndex,
                     myIndex,
                     message.getTurnDirection()
@@ -409,17 +347,18 @@ public class ClientLobbyController {
             // Show only the last action.
             gameView.updateGameInfo(
                     message.getTargetPlayerName(),
-                    0,
-                    topCard,
+                    message.getTopCard(),
                     message.getCurrentColor(),
                     CardText.actionBanner(message.getLastAction())
             );
 
             gameView.showHand(hand, message.getPlayableCardIds());
+            attachCardHandlers(hand);
             gameView.updateDrawPileCount(message.getDrawPileSize());
             gameView.setKeepCardAvailable(myTurn && message.canKeepDrawnCard());
             gameView.setPlayerControlsEnabled(myTurn);
-            gameView.updateSoundState(message.getTopCardId(), hand.size(), myTurn);
+            gameView.updateSoundState(
+                    message.getTopCard().getId(), hand.size(), myTurn);
 
         } catch (RuntimeException exception) {
             System.err.println("Could not display game state:");
@@ -429,6 +368,16 @@ public class ClientLobbyController {
                     "Could not display the game state: "
                             + exception.getMessage()
             );
+        }
+    }
+
+    /** Connects each card button in the hand to requestPlayCard. */
+    private void attachCardHandlers(List<Card> hand) {
+        List<Button> buttons = gameView.getHandButtons();
+
+        for (int i = 0; i < buttons.size(); i++) {
+            Card card = hand.get(i);
+            buttons.get(i).setOnAction(event -> requestPlayCard(card));
         }
     }
 
@@ -521,7 +470,7 @@ public class ClientLobbyController {
         alert.setHeaderText("Connection Lost");
         alert.setContentText(
                 "The connection to the host was lost. "
-                        + "Check the IntelliJ console for details."
+                        + "You will return to the main menu."
         );
         alert.showAndWait();
 
@@ -606,25 +555,6 @@ public class ClientLobbyController {
         MainMenuView mainMenuView = new MainMenuView();
         new MainMenuController(mainMenuView, stage);
         stage.getScene().setRoot(mainMenuView.getRoot());
-    }
-
-    /**
-     * Preserves the card ID supplied by the host so the host
-     * can identify exactly which card the client selected.
-     */
-    private static class CardWithId extends Card {
-
-        private final String originalId;
-
-        private CardWithId(String id, Card.Color color, Card.Type type) {
-            super(color, type);
-            this.originalId = id;
-        }
-
-        @Override
-        public String getId() {
-            return originalId;
-        }
     }
 
     private void handleMatchResults(MatchResultsMessage message) {

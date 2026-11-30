@@ -18,7 +18,6 @@ public class JoinGameView {
     private final VBox root;
     private final TextField nameField;
     private final TextField ipField;
-    private final TextField portField;
     private final Button connectButton;
     private final Button backButton;
     private final Label statusLabel;
@@ -45,13 +44,6 @@ public class JoinGameView {
         ipField = new TextField();
         ipField.setPromptText("Host IP or localhost");
         ipField.getStyleClass().add("join-setup-field");
-
-        // Retained for controller compatibility, but not displayed.
-        portField = new TextField("5000");
-        portField.setEditable(false);
-        portField.setFocusTraversable(false);
-        portField.setVisible(false);
-        portField.setManaged(false);
 
         Label nameLabel = new Label("Player Name:");
         nameLabel.setLabelFor(nameField);
@@ -107,10 +99,6 @@ public class JoinGameView {
 
     public TextField getIpField() {
         return ipField;
-    }
-
-    public TextField getPortField() {
-        return portField;
     }
 
     public Button getConnectButton() {

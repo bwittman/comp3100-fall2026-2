@@ -17,7 +17,6 @@ public class HostGameView {
 
     private final VBox root;
     private final TextField playerNameField;
-    private final TextField portField;
     private final TextField maxPlayersField;
     private final Button createButton;
     private final Button cancelButton;
@@ -40,13 +39,6 @@ public class HostGameView {
         playerNameField = new TextField();
         playerNameField.setPromptText("Enter your name");
         playerNameField.getStyleClass().add("host-setup-field");
-
-        // Retained for controller compatibility, but not displayed.
-        portField = new TextField("5000");
-        portField.setEditable(false);
-        portField.setFocusTraversable(false);
-        portField.setVisible(false);
-        portField.setManaged(false);
 
         maxPlayersField = new TextField("6");
         maxPlayersField.getStyleClass().add("host-setup-field");
@@ -88,10 +80,6 @@ public class HostGameView {
 
     public TextField getPlayerNameField() {
         return playerNameField;
-    }
-
-    public TextField getPortField() {
-        return portField;
     }
 
     public TextField getMaxPlayersField() {

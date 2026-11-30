@@ -165,41 +165,6 @@ public class GameOverView {
     }
 
     /**
-     * Keeps compatibility with the existing two-player GameController.
-     */
-    public GameOverView(
-            String winnerName,
-            String playerName,
-            int playerCards,
-            String aiName,
-            int aiCards) {
-
-        this();
-
-        boolean humanWon = winnerName.equals(playerName);
-
-        ResultEntry human = new ResultEntry(
-                humanWon ? 1 : 2,
-                playerName,
-                "Human",
-                playerCards
-        );
-
-        ResultEntry ai = new ResultEntry(
-                humanWon ? 2 : 1,
-                aiName,
-                "AI",
-                aiCards
-        );
-
-        setResults(
-                winnerName,
-                humanWon ? "Human" : "AI",
-                humanWon ? List.of(human, ai) : List.of(ai, human)
-        );
-    }
-
-    /**
      * Displays results in the order supplied by the controller.
      */
     public void setResults(

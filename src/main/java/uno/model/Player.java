@@ -46,16 +46,6 @@ public class Player {
         hand.add(card);
     }
 
-    /**
-     * removes a card from the player hand.
-     *
-     * @param card : the card to remove
-     * @return true if the card was removed
-     */
-    public boolean removeCard(Card card) {
-        return hand.remove(card);
-    }
-
     //returns number of card in player hand
     public int getHandSize() {
         return hand.size();

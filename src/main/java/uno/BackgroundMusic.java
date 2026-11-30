@@ -78,6 +78,7 @@ final class BackgroundMusic {
         if (root.getStyleClass().contains("main-menu-screen")
                 || root.getStyleClass().contains("lobby-screen")
                 || root.lookup(".host-setup-panel") != null
+                || root.lookup(".join-setup-panel") != null
                 || root.lookup(".results-panel") != null) {
             return Track.LOBBY;
         }

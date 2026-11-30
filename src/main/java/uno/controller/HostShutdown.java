@@ -108,9 +108,7 @@ final class HostShutdown {
 
         hostServer.broadcast(new NetworkResponse(
                 NetworkResponse.ResponseType.GAME_ENDED,
-                "The host ended the session.",
-                null,
-                null
+                "The host ended the session."
         ));
 
         // Brief delay before closing the connections.

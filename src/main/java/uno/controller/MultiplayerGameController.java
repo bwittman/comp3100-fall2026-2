@@ -3,6 +3,7 @@ package uno.controller;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 import uno.model.BotStrategy;
@@ -83,29 +84,44 @@ public class MultiplayerGameController {
             }
         });
 
-        gameView.setOnCardPlayed(card -> {
-            Player host = playersById.get("host");
-
-            if (!gameFinished
-                    && host != null
-                    && gameEngine.getCurrentPlayer() == host) {
-                try {
-                    playCard(host, card.getId(), null);
-                } catch (RuntimeException exception) {
-                    showMessage(
-                            "Cannot Play Card",
-                            exception.getMessage() == null
-                                    ? "That card cannot be played."
-                                    : exception.getMessage()
-                    );
-                }
-            }
-        });
+        gameView.getRulesButton().setOnAction(
+                event -> RulesDialog.showGameRules(stage)
+        );
 
         refreshHostView();
         stage.getScene().setRoot(gameView.getRoot());
         sendInitialStates();
         scheduleBotTurnIfNeeded();
+    }
+
+    /** Runs when the host clicks one of their own cards. */
+    private void playHostCard(Card card) {
+        Player host = playersById.get("host");
+
+        if (!gameFinished
+                && host != null
+                && gameEngine.getCurrentPlayer() == host) {
+            try {
+                playCard(host, card.getId(), null);
+            } catch (RuntimeException exception) {
+                showMessage(
+                        "Cannot Play Card",
+                        exception.getMessage() == null
+                                ? "That card cannot be played."
+                                : exception.getMessage()
+                );
+            }
+        }
+    }
+
+    /** Connects each card button in the host's hand to playHostCard. */
+    private void attachCardHandlers(List<Card> hand) {
+        List<Button> buttons = gameView.getHandButtons();
+
+        for (int i = 0; i < buttons.size(); i++) {
+            Card card = hand.get(i);
+            buttons.get(i).setOnAction(event -> playHostCard(card));
+        }
     }
 
     private void initializePlayers() {
@@ -151,6 +167,24 @@ public class MultiplayerGameController {
 
         if (!(rawMessage instanceof PlayerAction action)) {
             sendError(clientId, "Invalid game message.");
+            return;
+        }
+
+        // Someone who connects after the match began gets a clear answer.
+        if (action.getType() == ActionType.JOIN_LOBBY) {
+            try {
+                hostServer.sendToClient(
+                        clientId,
+                        new NetworkResponse(
+                                NetworkResponse.ResponseType.JOIN_REJECTED,
+                                "The game has already started."
+                        )
+                );
+            } catch (IOException exception) {
+                System.err.println(
+                        "Could not reject late joiner " + clientId + ": "
+                                + exception.getMessage());
+            }
             return;
         }
 
@@ -232,9 +266,7 @@ public class MultiplayerGameController {
                     clientId,
                     new NetworkResponse(
                             NetworkResponse.ResponseType.RETURN_TO_LOBBY,
-                            "You returned to the lobby.",
-                            null,
-                            null
+                            "You returned to the lobby."
                     )
             );
         } catch (IOException exception) {
@@ -366,7 +398,7 @@ public class MultiplayerGameController {
 
         if (card.getColor() == Card.Color.WILD) {
             if (player == playersById.get("host")) {
-                chosenColor = gameView.chooseWildColor();
+                chosenColor = ColorChooser.choose(stage);
 
                 if (chosenColor == null
                         || chosenColor == Card.Color.WILD) {
@@ -536,7 +568,6 @@ public class MultiplayerGameController {
         // The highlighted player box indicates whose turn it is.
         gameView.updateGameInfo(
                 host.getName(),
-                0,
                 gameEngine.getTopDiscardCard(),
                 gameEngine.getCurrentColor().name(),
                 CardText.actionBanner(lastAction)
@@ -568,6 +599,7 @@ public class MultiplayerGameController {
                 );
 
         gameView.showHand(host.getHand(), playableCardIds);
+        attachCardHandlers(host.getHand());
         gameView.setKeepCardAvailable(
                 drawnCard != null && !playableCardIds.isEmpty()
         );
@@ -700,9 +732,7 @@ public class MultiplayerGameController {
                     clientId,
                     new NetworkResponse(
                             NetworkResponse.ResponseType.ERROR,
-                            details,
-                            null,
-                            null
+                            details
                     )
             );
         } catch (IOException exception) {

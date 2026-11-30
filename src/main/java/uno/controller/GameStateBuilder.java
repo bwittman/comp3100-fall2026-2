@@ -21,25 +21,6 @@ final class GameStateBuilder {
     }
 
     /**
-     * Keeps existing calls working until the controller passes
-     * the newly drawn card.
-     */
-    static Map<Integer, GameStateMessage> buildForClients(
-            GameEngine gameEngine,
-            Set<String> botIds,
-            boolean gameFinished,
-            String lastAction) {
-
-        return buildForClients(
-                gameEngine,
-                botIds,
-                gameFinished,
-                lastAction,
-                null
-        );
-    }
-
-    /**
      * @param drawnCard the card the current player just drew and may play,
      *                  or null when there is no drawn-card restriction
      * @return client ID to its private game-state message
@@ -87,16 +68,6 @@ final class GameStateBuilder {
                 }
 
                 if (clientId != null) {
-                    List<String> cardIds = new ArrayList<>();
-                    List<String> colors = new ArrayList<>();
-                    List<String> types = new ArrayList<>();
-
-                    for (Card card : player.getHand()) {
-                        cardIds.add(card.getId());
-                        colors.add(card.getColor().name());
-                        types.add(card.getType().name());
-                    }
-
                     List<String> playableCardIds = getPlayableCardIds(
                             gameEngine,
                             player,
@@ -107,22 +78,17 @@ final class GameStateBuilder {
                     states.put(clientId, new GameStateMessage(
                             player.getId(),
                             player.getName(),
-                            top.getId(),
-                            top.getColor().name(),
-                            top.getType().name(),
+                            top,
                             gameEngine.getCurrentColor().name(),
                             players.indexOf(current),
-                            ids,
-                            handSizes,
-                            gameFinished,
-                            null,
-                            cardIds,
-                            colors,
-                            types,
-                            names,
-                            lastAction,
-                            gameEngine.getDeckSize(),
                             gameEngine.getTurnDirection(),
+                            gameEngine.getDeckSize(),
+                            lastAction,
+                            gameFinished,
+                            ids,
+                            names,
+                            handSizes,
+                            player.getHand(),
                             playableCardIds,
                             drawnCard != null && !playableCardIds.isEmpty()
                     ));

@@ -13,7 +13,6 @@ public class NetworkResponse implements Serializable {
         JOIN_REJECTED,
         LOBBY_UPDATE,
         ERROR,
-        GAME_OVER,
         START_GAME,
         RETURN_TO_LOBBY,
 
@@ -23,20 +22,14 @@ public class NetworkResponse implements Serializable {
 
     private final ResponseType type;
     private final String message;
-    private final String assignedPlayerID;
     private final List<String> lobbyPlayers;
     private final List<String> lobbyPlayerTypes;
 
     /**
-     * Keeps existing calls working when player types are not needed.
+     * Creates a response that carries only a type and a message.
      */
-    public NetworkResponse(
-            ResponseType type,
-            String message,
-            String assignedPlayerID,
-            List<String> lobbyPlayers) {
-
-        this(type, message, assignedPlayerID, lobbyPlayers, null);
+    public NetworkResponse(ResponseType type, String message) {
+        this(type, message, null, null);
     }
 
     /**
@@ -45,13 +38,11 @@ public class NetworkResponse implements Serializable {
     public NetworkResponse(
             ResponseType type,
             String message,
-            String assignedPlayerID,
             List<String> lobbyPlayers,
             List<String> lobbyPlayerTypes) {
 
         this.type = type;
         this.message = message;
-        this.assignedPlayerID = assignedPlayerID;
 
         this.lobbyPlayers = lobbyPlayers == null
                 ? new ArrayList<>()
@@ -70,18 +61,11 @@ public class NetworkResponse implements Serializable {
         return message;
     }
 
-    public String getAssignedPlayerID() {
-        return assignedPlayerID;
-    }
-
     public List<String> getLobbyPlayers() {
         return lobbyPlayers;
     }
 
     public List<String> getLobbyPlayerTypes() {
-        // Older serialized messages may not contain this field.
-        return lobbyPlayerTypes == null
-                ? new ArrayList<>()
-                : lobbyPlayerTypes;
+        return lobbyPlayerTypes;
     }
 }

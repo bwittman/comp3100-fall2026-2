@@ -90,9 +90,7 @@ public class LobbyCoordinator {
                                     clientId,
                                     new NetworkResponse(
                                             NetworkResponse.ResponseType.JOIN_ACCEPTED,
-                                            "You joined the lobby.",
-                                            null,
-                                            null
+                                            "You joined the lobby."
                                     )
                             );
                         } catch (IOException exception) {
@@ -142,7 +140,6 @@ public class LobbyCoordinator {
                 NetworkResponse.ResponseType.LOBBY_UPDATE,
                 "Players: " + names.size() + "/"
                         + lobbyManager.getMaxPlayers(),
-                null,
                 names,
                 types
         );
@@ -179,9 +176,7 @@ public class LobbyCoordinator {
 
                 hostServer.broadcast(new NetworkResponse(
                         NetworkResponse.ResponseType.RETURN_TO_LOBBY,
-                        "The host has returned to the lobby.",
-                        null,
-                        null
+                        "The host has returned to the lobby."
                 ));
 
                 broadcastLobbyUpdate();
@@ -195,9 +190,7 @@ public class LobbyCoordinator {
     private void sendJoinRejected(int clientId, String reason) {
         sendMessage(clientId, new NetworkResponse(
                 NetworkResponse.ResponseType.JOIN_REJECTED,
-                reason,
-                null,
-                null
+                reason
         ));
     }
 
@@ -207,9 +200,7 @@ public class LobbyCoordinator {
     private void sendError(int clientId, String reason) {
         sendMessage(clientId, new NetworkResponse(
                 NetworkResponse.ResponseType.ERROR,
-                reason,
-                null,
-                null
+                reason
         ));
     }
 
@@ -245,9 +236,7 @@ public class LobbyCoordinator {
 
                 hostServer.broadcast(new NetworkResponse(
                         NetworkResponse.ResponseType.START_GAME,
-                        "The host has started the game.",
-                        null,
-                        null
+                        "The host has started the game."
                 ));
             }
         }
@@ -260,28 +249,11 @@ public class LobbyCoordinator {
      * @throws IOException if the player cannot be disconnected
      */
     public void kickPlayer(int clientId) throws IOException {
-        boolean playerExists = false;
-        int playerIndex = 0;
-
-        List<LobbyPlayer> players = lobbyManager.getPlayers();
-
-        while (playerIndex < players.size() && !playerExists) {
-            LobbyPlayer player = players.get(playerIndex);
-
-            if (player.getType() == LobbyPlayer.PlayerType.HUMAN
-                    && player.getClientId() == clientId) {
-                playerExists = true;
-            }
-
-            playerIndex++;
-        }
-
-        if (!playerExists) {
+        // removeHuman returns false when no such human is in the lobby.
+        if (!lobbyManager.removeHuman(clientId)) {
             throw new IOException(
                     "The selected human player is no longer in the lobby.");
         }
-
-        lobbyManager.removeHuman(clientId);
 
         try {
             hostServer.disconnectClient(clientId);

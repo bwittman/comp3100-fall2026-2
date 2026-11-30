@@ -1,7 +1,6 @@
 package uno.controller;
 
 import java.io.ObjectInputFilter;
-import java.util.ArrayList;
 
 /**
  * One shared deserialization filter for both the host and the clients.

@@ -1,270 +1,87 @@
 package uno.controller;
 
+import uno.model.Card;
+
 import java.io.Serializable;
 import java.util.List;
 
+/**
+ * Everything one client needs to draw the game screen: the public table
+ * state plus that client's own hand. The host builds one per client.
+ */
 public class GameStateMessage implements Serializable {
 
-    private static final long serialVersionUID = 1L;
+    private static final long serialVersionUID = 2L;
 
-    private final String topCardId;
-    private final String topCardColor;
-    private final String topCardType;
-    private final String currentColor;
-    private final int currentPlayerIndex;
-    private final int turnDirection;
-
-    private final List<String> playerIds;
-    private final List<String> playerHandSizes;
-
-    private final boolean gameFinished;
-    private final String winnerId;
+    // Who this message is for.
     private final String targetPlayerId;
     private final String targetPlayerName;
 
-    // Client-specific private hand data.
-    private final List<String> handCardIds;
-    private final List<String> handCardColors;
-    private final List<String> handCardTypes;
+    // Public table state, the same for every client.
+    private final Card topCard;
+    private final String currentColor;
+    private final int currentPlayerIndex;
+    private final int turnDirection;
+    private final int drawPileSize;
+    private final String lastAction;
+    private final boolean gameFinished;
 
-    // IDs of cards this client is currently allowed to play.
+    // Every player's ID, name and card count, in turn order.
+    private final List<String> playerIds;
+    private final List<String> playerNames;
+    private final List<String> playerHandSizes;
+
+    // Private to the receiving client.
+    private final List<Card> hand;
     private final List<String> playableCardIds;
-
     private final boolean canKeepDrawnCard;
 
-    // Public information shown on every screen.
-    private final List<String> playerNames;
-    private final String lastAction;
-    private final int drawPileSize;
-
-    /**
-     * Keeps existing calls without direction or playable-card data working.
-     */
     public GameStateMessage(
             String targetPlayerId,
             String targetPlayerName,
-            String topCardId,
-            String topCardColor,
-            String topCardType,
+            Card topCard,
             String currentColor,
             int currentPlayerIndex,
-            List<String> playerIds,
-            List<String> playerHandSizes,
-            boolean gameFinished,
-            String winnerId,
-            List<String> handCardIds,
-            List<String> handCardColors,
-            List<String> handCardTypes,
-            List<String> playerNames,
-            String lastAction,
-            int drawPileSize) {
-
-        this(
-                targetPlayerId,
-                targetPlayerName,
-                topCardId,
-                topCardColor,
-                topCardType,
-                currentColor,
-                currentPlayerIndex,
-                playerIds,
-                playerHandSizes,
-                gameFinished,
-                winnerId,
-                handCardIds,
-                handCardColors,
-                handCardTypes,
-                playerNames,
-                lastAction,
-                drawPileSize,
-                1,
-                List.of()
-        );
-    }
-
-    /**
-     * Keeps existing calls with direction but without playable-card data
-     * working while the controllers are being updated.
-     */
-    public GameStateMessage(
-            String targetPlayerId,
-            String targetPlayerName,
-            String topCardId,
-            String topCardColor,
-            String topCardType,
-            String currentColor,
-            int currentPlayerIndex,
-            List<String> playerIds,
-            List<String> playerHandSizes,
-            boolean gameFinished,
-            String winnerId,
-            List<String> handCardIds,
-            List<String> handCardColors,
-            List<String> handCardTypes,
-            List<String> playerNames,
-            String lastAction,
-            int drawPileSize,
-            int turnDirection) {
-
-        this(
-                targetPlayerId,
-                targetPlayerName,
-                topCardId,
-                topCardColor,
-                topCardType,
-                currentColor,
-                currentPlayerIndex,
-                playerIds,
-                playerHandSizes,
-                gameFinished,
-                winnerId,
-                handCardIds,
-                handCardColors,
-                handCardTypes,
-                playerNames,
-                lastAction,
-                drawPileSize,
-                turnDirection,
-                List.of()
-        );
-    }
-
-    /**
-     * Includes turn direction and the playable-card IDs determined
-     * by the host.
-     */
-    public GameStateMessage(
-            String targetPlayerId,
-            String targetPlayerName,
-            String topCardId,
-            String topCardColor,
-            String topCardType,
-            String currentColor,
-            int currentPlayerIndex,
-            List<String> playerIds,
-            List<String> playerHandSizes,
-            boolean gameFinished,
-            String winnerId,
-            List<String> handCardIds,
-            List<String> handCardColors,
-            List<String> handCardTypes,
-            List<String> playerNames,
-            String lastAction,
-            int drawPileSize,
             int turnDirection,
+            int drawPileSize,
+            String lastAction,
+            boolean gameFinished,
+            List<String> playerIds,
+            List<String> playerNames,
+            List<String> playerHandSizes,
+            List<Card> hand,
             List<String> playableCardIds,
             boolean canKeepDrawnCard) {
 
-        this.topCardId = topCardId;
-        this.topCardColor = topCardColor;
-        this.topCardType = topCardType;
+        this.targetPlayerId = targetPlayerId;
+        this.targetPlayerName = targetPlayerName;
+        this.topCard = topCard;
         this.currentColor = currentColor;
         this.currentPlayerIndex = currentPlayerIndex;
         this.turnDirection = turnDirection < 0 ? -1 : 1;
-
-        this.targetPlayerId = targetPlayerId;
-        this.targetPlayerName = targetPlayerName;
-
-        this.playerIds = playerIds == null
-                ? List.of()
-                : List.copyOf(playerIds);
-
-        this.playerHandSizes = playerHandSizes == null
-                ? List.of()
-                : List.copyOf(playerHandSizes);
-
-        this.gameFinished = gameFinished;
-        this.winnerId = winnerId;
-
-        this.handCardIds = handCardIds == null
-                ? List.of()
-                : List.copyOf(handCardIds);
-
-        this.handCardColors = handCardColors == null
-                ? List.of()
-                : List.copyOf(handCardColors);
-
-        this.handCardTypes = handCardTypes == null
-                ? List.of()
-                : List.copyOf(handCardTypes);
-
-        this.playableCardIds = playableCardIds == null
-                ? List.of()
-                : List.copyOf(playableCardIds);
-
-        this.playerNames = playerNames == null
-                ? List.of()
-                : List.copyOf(playerNames);
-
-        this.lastAction = lastAction;
         this.drawPileSize = drawPileSize;
+        this.lastAction = lastAction;
+        this.gameFinished = gameFinished;
+
+        // Copies so the message is a snapshot of the game.
+        this.playerIds = List.copyOf(playerIds);
+        this.playerNames = List.copyOf(playerNames);
+        this.playerHandSizes = List.copyOf(playerHandSizes);
+        this.hand = List.copyOf(hand);
+        this.playableCardIds = List.copyOf(playableCardIds);
         this.canKeepDrawnCard = canKeepDrawnCard;
     }
 
-    public GameStateMessage(
-            String targetPlayerId,
-            String targetPlayerName,
-            String topCardId,
-            String topCardColor,
-            String topCardType,
-            String currentColor,
-            int currentPlayerIndex,
-            List<String> playerIds,
-            List<String> playerHandSizes,
-            boolean gameFinished,
-            String winnerId,
-            List<String> handCardIds,
-            List<String> handCardColors,
-            List<String> handCardTypes,
-            List<String> playerNames,
-            String lastAction,
-            int drawPileSize,
-            int turnDirection,
-            List<String> playableCardIds) {
-
-        this(
-                targetPlayerId, targetPlayerName,
-                topCardId, topCardColor, topCardType, currentColor,
-                currentPlayerIndex, playerIds, playerHandSizes,
-                gameFinished, winnerId,
-                handCardIds, handCardColors, handCardTypes,
-                playerNames, lastAction, drawPileSize,
-                turnDirection, playableCardIds, false
-        );
+    public String getTargetPlayerId() {
+        return targetPlayerId;
     }
 
-    public boolean canKeepDrawnCard() {
-        return canKeepDrawnCard;
+    public String getTargetPlayerName() {
+        return targetPlayerName;
     }
 
-    public List<String> getHandCardIds() {
-        return handCardIds;
-    }
-
-    public List<String> getHandCardColors() {
-        return handCardColors;
-    }
-
-    public List<String> getHandCardTypes() {
-        return handCardTypes;
-    }
-
-    public List<String> getPlayableCardIds() {
-        return playableCardIds == null
-                ? List.of()
-                : playableCardIds;
-    }
-
-    public String getTopCardId() {
-        return topCardId;
-    }
-
-    public String getTopCardColor() {
-        return topCardColor;
-    }
-
-    public String getTopCardType() {
-        return topCardType;
+    public Card getTopCard() {
+        return topCard;
     }
 
     public String getCurrentColor() {
@@ -276,42 +93,42 @@ public class GameStateMessage implements Serializable {
     }
 
     public int getTurnDirection() {
-        return turnDirection < 0 ? -1 : 1;
+        return turnDirection;
     }
 
-    public List<String> getPlayerIds() {
-        return playerIds;
-    }
-
-    public List<String> getPlayerHandSizes() {
-        return playerHandSizes;
-    }
-
-    public boolean isGameFinished() {
-        return gameFinished;
-    }
-
-    public String getWinnerId() {
-        return winnerId;
-    }
-
-    public String getTargetPlayerId() {
-        return targetPlayerId;
-    }
-
-    public String getTargetPlayerName() {
-        return targetPlayerName;
-    }
-
-    public List<String> getPlayerNames() {
-        return playerNames;
+    public int getDrawPileSize() {
+        return drawPileSize;
     }
 
     public String getLastAction() {
         return lastAction;
     }
 
-    public int getDrawPileSize() {
-        return drawPileSize;
+    public boolean isGameFinished() {
+        return gameFinished;
+    }
+
+    public List<String> getPlayerIds() {
+        return playerIds;
+    }
+
+    public List<String> getPlayerNames() {
+        return playerNames;
+    }
+
+    public List<String> getPlayerHandSizes() {
+        return playerHandSizes;
+    }
+
+    public List<Card> getHand() {
+        return hand;
+    }
+
+    public List<String> getPlayableCardIds() {
+        return playableCardIds;
+    }
+
+    public boolean canKeepDrawnCard() {
+        return canKeepDrawnCard;
     }
 }

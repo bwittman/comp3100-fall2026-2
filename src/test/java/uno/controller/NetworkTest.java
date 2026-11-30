@@ -65,64 +65,45 @@ class NetworkTest {
     void networkResponseNullLists() {
         NetworkResponse response = new NetworkResponse(
                 NetworkResponse.ResponseType.LOBBY_UPDATE,
-                "Test Message",
-                "1",
-                null,
-                null
+                "Test Message"
         );
 
         assertTrue(response.getLobbyPlayers().isEmpty());
         assertTrue(response.getLobbyPlayerTypes().isEmpty());
     }
 
-    /** The older NetworkResponse constructor safely defaults the types list to empty. */
-    @Test
-    void networkResponseLegacyConstructor() {
-        NetworkResponse response = new NetworkResponse(
-                NetworkResponse.ResponseType.LOBBY_UPDATE,
-                "Test Message",
-                "1",
-                List.of("Hassan")
+    /** Builds a game state with the given direction and hand. */
+    private GameStateMessage gameState(int direction, List<Card> hand) {
+        return new GameStateMessage(
+                "p1", "Player",
+                new Card(Card.Color.RED, Card.Type.ZERO), "RED",
+                0, direction, 5, "", false,
+                List.of("p1"), List.of("Player"), List.of("1"),
+                hand, List.of(), false
         );
-
-        assertEquals(1, response.getLobbyPlayers().size());
-        assertTrue(response.getLobbyPlayerTypes().isEmpty());
     }
 
     /** The game state message converts any negative direction to -1 and positive to 1. */
     @Test
     void gameStateTurnDirection() {
-        GameStateMessage reverse = new GameStateMessage(
-                "p1", "Player", "c1", "RED", "ZERO", "RED",
-                0, List.of(), List.of(), false, null,
-                List.of(), List.of(), List.of(), List.of(), "", 5,
-                -10, // Passing an extreme negative direction
-                List.of()
-        );
-        assertEquals(-1, reverse.getTurnDirection());
-
-        GameStateMessage forward = new GameStateMessage(
-                "p1", "Player", "c1", "RED", "ZERO", "RED",
-                0, List.of(), List.of(), false, null,
-                List.of(), List.of(), List.of(), List.of(), "", 5,
-                10, // Passing an extreme positive direction
-                List.of()
-        );
-        assertEquals(1, forward.getTurnDirection());
+        // Passing extreme directions.
+        assertEquals(-1, gameState(-10, List.of()).getTurnDirection());
+        assertEquals(1, gameState(10, List.of()).getTurnDirection());
     }
 
-    /** GameStateMessage replaces null card lists with empty lists. */
+    /** Cards keep the host's IDs after crossing the network. */
     @Test
-    void gameStateNullLists() {
-        GameStateMessage state = new GameStateMessage(
-                "p1", "Player", "c1", "RED", "ZERO", "RED",
-                0, null, null, false, null,
-                null, null, null, null, "", 5, 1, null
-        );
+    void gameStateKeepsCardIds() throws Exception {
+        Card card = new Card(Card.Color.BLUE, Card.Type.SEVEN);
 
-        assertTrue(state.getPlayableCardIds().isEmpty());
-        assertTrue(state.getHandCardIds().isEmpty());
-        assertTrue(state.getPlayerIds().isEmpty());
+        GameStateMessage received = (GameStateMessage)
+                simulateNetworkTransfer(gameState(1, List.of(card)));
+
+        Card receivedCard = received.getHand().get(0);
+        assertEquals(card.getId(), receivedCard.getId());
+        assertEquals(Card.Color.BLUE, receivedCard.getColor());
+        assertEquals(Card.Type.SEVEN, receivedCard.getType());
+        assertEquals(Card.Type.ZERO, received.getTopCard().getType());
     }
 
     /** The match results Entry stores the rank, name, type, and card count correctly. */
@@ -169,8 +150,8 @@ class NetworkTest {
         NetworkResponse original = new NetworkResponse(
                 NetworkResponse.ResponseType.JOIN_ACCEPTED,
                 "Welcome to the lobby",
-                "1",
-                List.of("Abiral", "Hassan")
+                List.of("Abiral", "Hassan"),
+                null
         );
 
         NetworkResponse received = (NetworkResponse) simulateNetworkTransfer(original);
@@ -178,7 +159,6 @@ class NetworkTest {
         assertNotNull(received);
         assertEquals(NetworkResponse.ResponseType.JOIN_ACCEPTED, received.getType());
         assertEquals("Welcome to the lobby", received.getMessage());
-        assertEquals("1", received.getAssignedPlayerID());
         assertEquals(2, received.getLobbyPlayers().size());
         assertEquals("Hassan", received.getLobbyPlayers().get(1));
     }
@@ -215,6 +195,9 @@ class NetworkTest {
         // 2. Deserialize in from bytes
         ByteArrayInputStream byteIn = new ByteArrayInputStream(byteOut.toByteArray());
         ObjectInputStream objectIn = new ObjectInputStream(byteIn);
+
+        // Use the same class whitelist as the real sockets.
+        objectIn.setObjectInputFilter(NetworkFilters.unoProtocolFilter());
         return objectIn.readObject();
     }
 }

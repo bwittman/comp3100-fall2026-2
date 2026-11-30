@@ -22,7 +22,6 @@ import javafx.scene.layout.VBox;
 public class LobbyView {
 
     private final BorderPane root;
-    private final Label hostInfoLabel;
     private final Label statusLabel;
     private final VBox playerList;
     private final Button addAIButton;
@@ -32,14 +31,13 @@ public class LobbyView {
     public LobbyView(
             String hostName,
             int maxPlayers,
-            int port,
             String hostIP) {
 
         root = new BorderPane();
         root.getStyleClass().addAll("screen", "lobby-screen");
 
         // Show the host address without displaying the port.
-        hostInfoLabel = new Label(
+        Label hostInfoLabel = new Label(
                 "Lobby     |     Host IP: " + hostIP
         );
 
@@ -174,10 +172,6 @@ public class LobbyView {
 
     public Parent getRoot() {
         return root;
-    }
-
-    public Label getHostInfoLabel() {
-        return hostInfoLabel;
     }
 
     public Label getStatusLabel() {

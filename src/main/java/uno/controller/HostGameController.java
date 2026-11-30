@@ -92,7 +92,7 @@ public class HostGameController {
                 hostIP = "Unknown";
             }
 
-            LobbyView lobbyView = new LobbyView(playerName, maxPlayers, NetworkConfig.STANDARD_PORT, hostIP);
+            LobbyView lobbyView = new LobbyView(playerName, maxPlayers, hostIP);
 
             // Keep a reference to the controller so the coordinator
             // can request UI refreshes when players join or disconnect.

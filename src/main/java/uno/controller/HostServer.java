@@ -14,8 +14,10 @@ import java.util.function.IntConsumer;
 public class HostServer {
 
     private static final int REJECTION_TIMEOUT_MS = 5000;
+    private static final long STOP_WAIT_MS = 1000;
 
     private ServerSocket serverSocket;
+    private Thread acceptThread;
 
     private final List<ClientHandler> clients = new ArrayList<>();
     private final List<Socket> connections = new ArrayList<>();
@@ -31,10 +33,6 @@ public class HostServer {
 
     private volatile BiConsumer<Integer, Object> messageHandler;
     private volatile IntConsumer disconnectHandler;
-
-    public HostServer() {
-        this(6);
-    }
 
     public HostServer(int maxPlayers) {
         if (maxPlayers < 2 || maxPlayers > 6) {
@@ -75,7 +73,7 @@ public class HostServer {
         System.out.println("UNO server started on port " + port);
         System.out.println("Maximum players: " + maxPlayers);
 
-        Thread serverThread = new Thread(() -> {
+        acceptThread = new Thread(() -> {
             while (running && !listeningSocket.isClosed()) {
                 try {
                     Socket clientSocket = listeningSocket.accept();
@@ -129,8 +127,8 @@ public class HostServer {
             }
         }, "UNO-Accept-Thread");
 
-        serverThread.setDaemon(true);
-        serverThread.start();
+        acceptThread.setDaemon(true);
+        acceptThread.start();
     }
 
     /**
@@ -151,9 +149,7 @@ public class HostServer {
 
             rejectedClient.send(new NetworkResponse(
                     NetworkResponse.ResponseType.JOIN_REJECTED,
-                    "The lobby is full.",
-                    null,
-                    null
+                    "The lobby is full."
             ));
 
             System.out.println(
@@ -289,21 +285,7 @@ public class HostServer {
     public void sendToClient(int clientId, Object message)
             throws IOException {
 
-        ClientHandler target = null;
-
-        synchronized (clientLock) {
-            int clientIndex = 0;
-
-            while (clientIndex < clients.size() && target == null) {
-                ClientHandler client = clients.get(clientIndex);
-
-                if (client.getClientId() == clientId) {
-                    target = client;
-                }
-
-                clientIndex++;
-            }
-        }
+        ClientHandler target = findClient(clientId);
 
         if (target == null) {
             throw new IOException(
@@ -311,21 +293,6 @@ public class HostServer {
         }
 
         target.send(message);
-    }
-
-    /**
-     * Sends a message to a specific handler if it is still connected.
-     */
-    public void sendToClient(
-            ClientHandler client, Object message) throws IOException {
-
-        synchronized (clientLock) {
-            if (!clients.contains(client)) {
-                throw new IOException("Client is not connected.");
-            }
-        }
-
-        client.send(message);
     }
 
     /**
@@ -358,21 +325,7 @@ public class HostServer {
      * @throws IOException if the client is not connected or cannot be closed
      */
     public void disconnectClient(int clientId) throws IOException {
-        ClientHandler target = null;
-
-        synchronized (clientLock) {
-            int clientIndex = 0;
-
-            while (clientIndex < clients.size() && target == null) {
-                ClientHandler client = clients.get(clientIndex);
-
-                if (client.getClientId() == clientId) {
-                    target = client;
-                }
-
-                clientIndex++;
-            }
-        }
+        ClientHandler target = findClient(clientId);
 
         if (target == null) {
             throw new IOException(
@@ -395,15 +348,25 @@ public class HostServer {
      * Checks whether a client is registered with an open socket.
      */
     public boolean isClientConnected(int clientId) {
+        ClientHandler client = findClient(clientId);
+
+        return client != null && !client.getSocket().isClosed();
+    }
+
+    /**
+     * Finds the registered client with this ID.
+     *
+     * @return the client's handler, or null if it is not connected
+     */
+    private ClientHandler findClient(int clientId) {
         synchronized (clientLock) {
             for (ClientHandler client : clients) {
-                if (client.getClientId() == clientId
-                        && !client.getSocket().isClosed()) {
-                    return true;
+                if (client.getClientId() == clientId) {
+                    return client;
                 }
             }
 
-            return false;
+            return null;
         }
     }
 
@@ -423,6 +386,16 @@ public class HostServer {
                 serverSocket.close();
             } catch (IOException exception) {
                 firstError = exception;
+            }
+        }
+
+        // Wait for the accept thread to exit so the port is free
+        // as soon as stop() returns.
+        if (acceptThread != null) {
+            try {
+                acceptThread.join(STOP_WAIT_MS);
+            } catch (InterruptedException exception) {
+                Thread.currentThread().interrupt();
             }
         }
 

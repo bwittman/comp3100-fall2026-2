@@ -42,7 +42,7 @@ class GameStateBuilderTest {
 
     private Map<Integer, GameStateMessage> build(Set<String> botIds) {
         return GameStateBuilder.buildForClients(
-                engine, botIds, false, "Abiral played 7 - Blue");
+                engine, botIds, false, "Abiral played 7 - Blue", null);
     }
 
     /** Only connected human clients get a state message (not host or AI). */
@@ -66,10 +66,9 @@ class GameStateBuilderTest {
     void ownHandOnly() {
         Map<Integer, GameStateMessage> states = build(Set.of());
 
-        List<String> expected = clientOne.getHand().stream().map(Card::getId).toList();
         GameStateMessage message = states.get(1);
 
-        assertEquals(expected, message.getHandCardIds());
+        assertEquals(clientOne.getHand(), message.getHand());
         assertEquals("client-1", message.getTargetPlayerId());
         assertEquals("Hussein", message.getTargetPlayerName());
     }
@@ -90,7 +89,7 @@ class GameStateBuilderTest {
         GameStateMessage message = build(Set.of()).get(1);
         Card top = engine.getTopDiscardCard();
 
-        assertEquals(top.getType().name(), message.getTopCardType());
+        assertEquals(top, message.getTopCard());
         assertEquals(engine.getCurrentColor().name(), message.getCurrentColor());
         assertEquals(0, message.getCurrentPlayerIndex());
         assertEquals(engine.getDeckSize(), message.getDrawPileSize());
@@ -108,7 +107,7 @@ class GameStateBuilderTest {
     @Test
     void finishedFlag() {
         GameStateMessage message = GameStateBuilder
-                .buildForClients(engine, Set.of(), true, null)
+                .buildForClients(engine, Set.of(), true, null, null)
                 .get(1);
 
         assertTrue(message.isGameFinished());
@@ -122,7 +121,7 @@ class GameStateBuilderTest {
         notStarted.addPlayer(new Player("client-1", "Early"));
 
         assertTrue(GameStateBuilder
-                .buildForClients(notStarted, Set.of(), false, null)
+                .buildForClients(notStarted, Set.of(), false, null, null)
                 .isEmpty());
     }
 }

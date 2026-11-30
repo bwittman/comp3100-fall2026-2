@@ -81,14 +81,6 @@ final class CardText {
     }
 
     /**
-     * Keeps existing controller calls working while using
-     * the new action-only banner.
-     */
-    static String withLastAction(String action, String turnText) {
-        return actionBanner(action);
-    }
-
-    /**
      * Reads the color a player chose for a Wild card.
      */
     static Card.Color parseWildColor(String name) {

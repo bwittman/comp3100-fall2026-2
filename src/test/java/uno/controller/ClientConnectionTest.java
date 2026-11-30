@@ -13,7 +13,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -116,8 +115,8 @@ class ClientConnectionTest {
             NetworkResponse response = new NetworkResponse(
                     NetworkResponse.ResponseType.JOIN_ACCEPTED,
                     "Welcome to UNO",
-                    "player1",
-                    List.of("Host", "Ahmed")
+                    List.of("Host", "Ahmed"),
+                    null
             );
 
             try {
@@ -144,7 +143,7 @@ class ClientConnectionTest {
                 response.getType());
 
         assertEquals("Welcome to UNO", response.getMessage());
-        assertEquals("player1", response.getAssignedPlayerID());
+        assertEquals(List.of("Host", "Ahmed"), response.getLobbyPlayers());
     }
 
     /** A client can send multiple actions on one connection. */

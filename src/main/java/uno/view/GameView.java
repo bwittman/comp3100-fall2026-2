@@ -1,13 +1,9 @@
 package uno.view;
 
 import javafx.geometry.Pos;
-import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
-import javafx.scene.control.ButtonType;
-import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
-import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -23,7 +19,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.HashMap;
@@ -44,7 +39,6 @@ public class GameView {
     private final Button drawCardButton;
 
     private final HBox playerInfo;
-    private final Label directionLabel;
     private final Label activeColor;
     private final Label actionMessage;
     private final Label handLabel;
@@ -58,7 +52,6 @@ public class GameView {
     private final Map<String, Image> cardImages = new HashMap<>();
 
     private final List<Button> handButtons = new ArrayList<>();
-    private Consumer<Card> onCardPlayed = card -> {};
 
     private boolean playerControlsEnabled = false;
     private String previousDiscardId;
@@ -77,7 +70,6 @@ public class GameView {
         returnToLobbyButton = new Button("< Return to Lobby");
 
         rulesButton = new Button("[?] Rules");
-        rulesButton.setOnAction(event -> showRules());
 
         Region topSpacer = new Region();
         HBox.setHgrow(topSpacer, Priority.ALWAYS);
@@ -111,17 +103,7 @@ public class GameView {
         playerScroll.setMaxHeight(112);
         playerScroll.getStyleClass().add("hand-scroll");
 
-        directionLabel = new Label();
-        directionLabel.getStyleClass().add("secondary-label");
-        directionLabel.setWrapText(true);
-        directionLabel.setAlignment(Pos.CENTER);
-        directionLabel.setMaxWidth(Double.MAX_VALUE);
-        directionLabel.setVisible(false);
-        directionLabel.setManaged(false);
-
-        VBox playersArea = new VBox(
-                4, playerScroll, directionLabel
-        );
+        VBox playersArea = new VBox(4, playerScroll);
         playersArea.setAlignment(Pos.CENTER);
         playersArea.setMinWidth(0);
         playersArea.setMinHeight(Region.USE_PREF_SIZE);
@@ -268,17 +250,16 @@ public class GameView {
         return drawCardButton;
     }
 
+    public Button getRulesButton() {
+        return rulesButton;
+    }
+
     public void setKeepCardAvailable(boolean available) {
         drawCardButton.setText(available ? "Keep Card" : "Draw Card");
     }
 
-    public void setOnCardPlayed(Consumer<Card> callback) {
-        onCardPlayed = callback == null ? card -> {} : callback;
-    }
-
     public void updateGameInfo(
             String playerName,
-            int aiCardCount,
             Card topCard,
             String colorText,
             String message) {
@@ -346,35 +327,6 @@ public class GameView {
     }
 
     /**
-     * Supports controllers that only supply names and hand sizes.
-     */
-    public void updatePlayerCardCounts(
-            List<String> playerNames,
-            List<String> handSizes) {
-
-        playerInfo.getChildren().clear();
-        directionLabel.setVisible(false);
-        directionLabel.setManaged(false);
-
-        if (!hasValidPlayerInformation(playerNames, handSizes)) {
-            playerInfo.getChildren().add(
-                    new Label("Player information unavailable")
-            );
-            return;
-        }
-
-        for (int i = 0; i < playerNames.size(); i++) {
-            playerInfo.getChildren().add(
-                    createPlayerBox(
-                            playerNames.get(i),
-                            handSizes.get(i),
-                            false
-                    )
-            );
-        }
-    }
-
-    /**
      * Displays every player in engine order, including the local player.
      */
     public void updatePlayerTurnOrder(
@@ -385,8 +337,6 @@ public class GameView {
             int turnDirection) {
 
         playerInfo.getChildren().clear();
-        directionLabel.setVisible(false);
-        directionLabel.setManaged(false);
 
         if (!hasValidPlayerInformation(playerNames, handSizes)) {
             playerInfo.getChildren().add(
@@ -475,13 +425,6 @@ public class GameView {
     }
 
     /**
-     * Supports older controllers without individual card filtering.
-     */
-    public void showHand(List<Card> cards) {
-        showHand(cards, null);
-    }
-
-    /**
      * Displays the hand and remembers which card IDs may be played.
      * An empty allowed-card list disables every hand card.
      */
@@ -511,12 +454,6 @@ public class GameView {
                             .toLowerCase(Locale.ROOT)
             );
 
-            cardButton.setOnAction(event -> {
-                if (!cardButton.isDisabled()) {
-                    onCardPlayed.accept(card);
-                }
-            });
-
             handButtons.add(cardButton);
             handCards.getChildren().add(cardButton);
         }
@@ -544,6 +481,10 @@ public class GameView {
         }
     }
 
+    /**
+     * Returns the hand's card buttons in the same order as the cards
+     * passed to showHand, so a controller can attach click handlers.
+     */
     public List<Button> getHandButtons() {
         return handButtons;
     }
@@ -632,67 +573,6 @@ public class GameView {
         };
     }
 
-    public Card.Color chooseWildColor() {
-        Dialog<Card.Color> dialog = new Dialog<>();
-        dialog.setTitle("Select Target Color");
-        dialog.setHeaderText("Select Target Color");
-        dialog.setResizable(false);
-
-        if (root.getScene() != null) {
-            dialog.initOwner(root.getScene().getWindow());
-
-            dialog.getDialogPane().getStylesheets().addAll(
-                    root.getScene().getStylesheets()
-            );
-        }
-
-        dialog.getDialogPane().getStyleClass().add("color-picker");
-
-        GridPane colors = new GridPane();
-        colors.getStyleClass().add("color-picker-grid");
-
-        colors.add(
-                createColorButton(dialog, Card.Color.RED),
-                0, 0
-        );
-        colors.add(
-                createColorButton(dialog, Card.Color.BLUE),
-                1, 0
-        );
-        colors.add(
-                createColorButton(dialog, Card.Color.YELLOW),
-                0, 1
-        );
-        colors.add(
-                createColorButton(dialog, Card.Color.GREEN),
-                1, 1
-        );
-
-        dialog.getDialogPane().setContent(colors);
-        dialog.getDialogPane().getButtonTypes().add(ButtonType.CANCEL);
-        dialog.setResultConverter(button -> null);
-
-        return dialog.showAndWait().orElse(null);
-    }
-
-    private Button createColorButton(
-            Dialog<Card.Color> dialog,
-            Card.Color color) {
-
-        Button button = new Button(color.name());
-        button.getStyleClass().addAll(
-                "color-choice",
-                "card-" + color.name().toLowerCase(Locale.ROOT)
-        );
-
-        button.setOnAction(event -> {
-            dialog.setResult(color);
-            dialog.close();
-        });
-
-        return button;
-    }
-
     public void updateSoundState(String discardId, int handSize, boolean myTurn) {
         if (previousDiscardId != null && discardId != null
                 && !previousDiscardId.equals(discardId)) {
@@ -725,36 +605,5 @@ public class GameView {
         drawPile.setAccessibleText(
                 "Draw pile, " + remainingCards + " cards remaining"
         );
-    }
-
-    private void showRules() {
-        Alert rules = new Alert(Alert.AlertType.INFORMATION);
-        rules.setTitle("UNO Rules");
-        rules.setHeaderText("How to Play");
-
-        rules.setContentText(
-                "Be the first player to empty your hand.\n\n"
-                        + "Match the active color or the top card's number "
-                        + "or symbol.\n\n"
-                        + "Skip: The next player loses their turn.\n\n"
-                        + "Reverse: Changes direction. With two players, "
-                        + "it acts like Skip.\n\n"
-                        + "Draw Two: The next player draws 2 cards "
-                        + "and loses their turn.\n\n"
-                        + "Wild: Choose the active color.\n\n"
-                        + "Wild Draw Four: Choose a color. The next player "
-                        + "draws 4 cards and loses their turn. Play this only "
-                        + "when you have no card matching the active color.\n\n"
-                        + "Draw one card. In multiplayer, if it is playable, "
-                        + "play it or press Keep Card to keep it and pass. "
-                        + "An unplayable drawn card ends your turn."
-        );
-
-        if (root.getScene() != null) {
-            rules.initOwner(root.getScene().getWindow());
-        }
-
-        rules.getDialogPane().setPrefWidth(540);
-        rules.showAndWait();
     }
 }

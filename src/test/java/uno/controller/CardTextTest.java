@@ -55,13 +55,6 @@ class CardTextTest {
         assertEquals("Wild Draw 4 - Red", CardText.describe(card, Card.Color.RED));
     }
 
-    /** The status line puts the last action in front of the turn text. */
-    @Test
-    void statusLineWithAction() {
-        assertEquals("Ahmed played 7 - Blue",
-                CardText.withLastAction("Ahmed played 7 - Blue", "Your Turn"));
-    }
-
     /** A color sent by a client is read ignoring case and extra spaces. */
     @Test
     void parseColor() {

@@ -1,7 +1,6 @@
 package uno.view;
 
 import javafx.geometry.Pos;
-import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.BorderPane;
@@ -56,42 +55,6 @@ public class MainMenuView {
         layout.setCenter(center);
 
         root.getChildren().add(layout);
-
-        rulesButton.setOnAction(event -> showRules());
-    }
-
-    private void showRules() {
-        Alert rules = new Alert(Alert.AlertType.INFORMATION);
-        rules.setTitle("UNO Rules");
-        rules.setHeaderText("How to Play");
-
-        rules.setContentText(
-                "Goal: Be the first player to empty your hand.\n\n"
-                        + "Each player starts with 7 cards. Play a card that "
-                        + "matches the active color or the top card's number "
-                        + "or symbol.\n\n"
-                        + "Skip: The next player loses their turn.\n\n"
-                        + "Reverse: Changes the direction of play. With two "
-                        + "players, it acts like Skip.\n\n"
-                        + "Draw Two: The next player draws 2 cards and "
-                        + "loses their turn.\n\n"
-                        + "Wild: Choose the next active color.\n\n"
-                        + "Wild Draw Four: Choose a color. The next player "
-                        + "draws 4 cards and loses their turn. You may play "
-                        + "this only when you have no card matching the "
-                        + "active color.\n\n"
-                        + "Drawing: Draw one card. If it is playable, you "
-                        + "may play that card or press Keep Card to "
-                        + "keep it and pass. An unplayable drawn card "
-                        + "automatically ends your turn."
-        );
-
-        if (root.getScene() != null) {
-            rules.initOwner(root.getScene().getWindow());
-        }
-
-        rules.getDialogPane().setPrefWidth(540);
-        rules.showAndWait();
     }
 
     public VBox getRoot() {

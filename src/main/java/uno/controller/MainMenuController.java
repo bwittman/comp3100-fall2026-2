@@ -21,6 +21,9 @@ public class MainMenuController {
     private void setupButtonActions() {
         view.getHostButton().setOnAction(event -> openHostGame());
         view.getJoinButton().setOnAction(event -> openJoinGame());
+        view.getRulesButton().setOnAction(
+                event -> RulesDialog.showMenuRules(stage)
+        );
     }
 
     private void openHostGame() {

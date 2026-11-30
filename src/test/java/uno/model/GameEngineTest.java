@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Tests the game engine: dealing, playing cards, turn order and card effects.
  */
-class GameEngineRulesTest {
+class GameEngineTest {
 
     private GameEngine engine;
     private Player first;

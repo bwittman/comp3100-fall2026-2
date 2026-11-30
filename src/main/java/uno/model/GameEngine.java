@@ -209,11 +209,6 @@ public class GameEngine {
         return true;
     }
 
-    public void skipNextPlayer() {
-        nextTurn();
-        nextTurn();
-    }
-
     public void drawTwoCards() {
         drawPenaltyCards(2);
     }
@@ -272,28 +267,6 @@ public class GameEngine {
         discardPile.add(topCard);
 
         deck.addCards(recycledCards);
-    }
-
-    public void applyCardEffect(Card card) {
-        if (card == null) {
-            return;
-        }
-
-        switch (card.getType()) {
-            case REVERSE -> reverseDirection();
-            case SKIP -> nextTurn();
-            case DRAW_TWO -> {
-                nextTurn();
-                drawTwoCards();
-            }
-            case WILD_DRAW_FOUR -> {
-                nextTurn();
-                drawFourCards();
-            }
-            default -> {
-                // Number cards and regular Wild cards have no turn effect.
-            }
-        }
     }
 
     public void completeTurn(Card card) {

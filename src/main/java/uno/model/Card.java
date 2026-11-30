@@ -1,13 +1,16 @@
 
 package uno.model;
 
+import java.io.Serializable;
 import java.util.UUID;
 
 /**
  * Represents a single UNO card.
  * Each card has a unique ID, color, and type.
  */
-public class Card {
+public class Card implements Serializable {
+
+    private static final long serialVersionUID = 1L;
 
     public enum Color {
         RED, YELLOW, GREEN, BLUE, WILD

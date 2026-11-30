@@ -79,7 +79,6 @@ class LobbyManagerTest {
         lobby.addAI("AI 1");
 
         assertTrue(lobby.isFull());
-        assertEquals(0, lobby.getAvailableSlots());
         assertFalse(lobby.addHuman("C", 3));
         assertFalse(lobby.addAI("AI 2"));
     }
