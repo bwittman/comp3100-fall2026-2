@@ -67,8 +67,8 @@ public class ClientLobbyController {
         } catch (IOException | ClassNotFoundException exception) {
             // Leaving intentionally should not report a lost connection.
             if (active) {
-                System.err.println("ERROR: Lost connection to the UNO host.");
-                exception.printStackTrace();
+                System.err.println("ERROR: Lost connection to the UNO host: "
+                        + exception.getMessage());
                 Platform.runLater(this::handleConnectionLost);
             }
         }
@@ -295,8 +295,8 @@ public class ClientLobbyController {
         try {
             connection.send(message);
         } catch (IOException exception) {
-            System.err.println("Could not send gameplay request:");
-            exception.printStackTrace();
+            System.err.println("Could not send gameplay request: "
+                    + exception.getMessage());
 
             showError(
                     "Could not send your move to the host. "
@@ -361,8 +361,8 @@ public class ClientLobbyController {
                     message.getTopCard().getId(), hand.size(), myTurn);
 
         } catch (RuntimeException exception) {
-            System.err.println("Could not display game state:");
-            exception.printStackTrace();
+            System.err.println("Could not display game state: "
+                    + exception.getMessage());
 
             showError(
                     "Could not display the game state: "
@@ -533,8 +533,8 @@ public class ClientLobbyController {
         try {
             connection.close();
         } catch (IOException exception) {
-            System.err.println("Could not close the client connection:");
-            exception.printStackTrace();
+            System.err.println("Could not close the client connection: "
+                    + exception.getMessage());
         }
 
         Platform.exit();
@@ -548,8 +548,8 @@ public class ClientLobbyController {
         try {
             connection.close();
         } catch (IOException exception) {
-            System.err.println("Could not close the client connection:");
-            exception.printStackTrace();
+            System.err.println("Could not close the client connection: "
+                    + exception.getMessage());
         }
 
         MainMenuView mainMenuView = new MainMenuView();

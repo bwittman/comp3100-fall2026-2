@@ -9,6 +9,9 @@ import uno.controller.MainMenuController;
 import uno.view.MainMenuView;
 import javafx.event.ActionEvent;
 
+import java.net.URL;
+import java.util.Objects;
+
 public class Main extends Application {
 
     private final BackgroundMusic music = new BackgroundMusic();
@@ -26,9 +29,11 @@ public class Main extends Application {
                 SoundEffects.play(SoundEffects.Effect.BUTTON_CLICK);
             }
         });
-        scene.getStylesheets().add(
-                getClass().getResource("/uno.css").toExternalForm()
+        URL stylesheet = Objects.requireNonNull(
+                getClass().getResource("/uno.css"),
+                "uno.css is missing from src/main/resources"
         );
+        scene.getStylesheets().add(stylesheet.toExternalForm());
 
         stage.setTitle("UNO");
         stage.setScene(scene);

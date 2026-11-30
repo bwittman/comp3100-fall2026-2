@@ -1,7 +1,6 @@
 package uno.controller;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 /**
@@ -184,8 +183,7 @@ public class LobbyManager {
      * @return a read-only list containing the current players
      */
     public synchronized List<LobbyPlayer> getPlayers() {
-        return Collections.unmodifiableList(
-                new ArrayList<>(players));
+        return List.copyOf(players);
     }
 
     /**
@@ -205,4 +203,4 @@ public class LobbyManager {
         return players.stream().anyMatch(player ->
                 player.getName().equalsIgnoreCase(normalizedName));
     }
-}
+}

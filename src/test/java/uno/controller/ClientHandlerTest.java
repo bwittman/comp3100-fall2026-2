@@ -80,7 +80,7 @@ class ClientHandlerTest {
 
         Object message = handler.receive();
 
-        assertTrue(message instanceof PlayerAction);
+        assertInstanceOf(PlayerAction.class, message);
 
         PlayerAction action = (PlayerAction) message;
 
@@ -109,8 +109,8 @@ class ClientHandlerTest {
         Object first = handler.receive();
         Object second = handler.receive();
 
-        assertTrue(first instanceof PlayerAction);
-        assertTrue(second instanceof PlayerAction);
+        assertInstanceOf(PlayerAction.class, first);
+        assertInstanceOf(PlayerAction.class, second);
 
         PlayerAction firstAction = (PlayerAction) first;
         PlayerAction secondAction = (PlayerAction) second;

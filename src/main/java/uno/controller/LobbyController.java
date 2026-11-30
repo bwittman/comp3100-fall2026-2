@@ -53,7 +53,7 @@ public class LobbyController {
      */
     private void addAIPlayer() {
         if (lobbyManager.isFull()) {
-            showMessage("The lobby is full.");
+            showLobbyFullMessage();
             return;
         }
 
@@ -244,11 +244,11 @@ public class LobbyController {
         shutdown.confirmAndEnd();
     }
 
-    private void showMessage(String message) {
+    private void showLobbyFullMessage() {
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
         alert.setTitle("UNO Lobby");
         alert.setHeaderText(null);
-        alert.setContentText(message);
+        alert.setContentText("The lobby is full.");
         alert.showAndWait();
     }
 
@@ -259,4 +259,4 @@ public class LobbyController {
         alert.setContentText(message);
         alert.showAndWait();
     }
-}
+}

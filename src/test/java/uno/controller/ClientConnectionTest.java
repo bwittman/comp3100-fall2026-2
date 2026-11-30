@@ -13,6 +13,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -134,7 +135,7 @@ class ClientConnectionTest {
 
         Object message = client.receive();
 
-        assertTrue(message instanceof NetworkResponse);
+        assertInstanceOf(NetworkResponse.class, message);
 
         NetworkResponse response = (NetworkResponse) message;
 

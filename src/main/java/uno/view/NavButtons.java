@@ -20,11 +20,11 @@ final class NavButtons {
         return create(text, icon("back-icon"));
     }
 
-    /** A rules button with a gold question mark. */
-    static Button help(String text) {
+    /** The Rules button, with a gold question mark. */
+    static Button rules() {
         Label mark = new Label("?");
         mark.getStyleClass().add("help-icon");
-        return create(text, mark);
+        return create("Rules", mark);
     }
 
     /** The music on/off button. Main finds it by its ID. */

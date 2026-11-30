@@ -40,7 +40,7 @@ public class MainMenuView {
         VBox.setVgrow(layout, Priority.ALWAYS);
 
         // Rules at the top left, music at the top right.
-        rulesButton = NavButtons.help("Rules");
+        rulesButton = NavButtons.rules();
 
         Region topSpacer = new Region();
         HBox.setHgrow(topSpacer, Priority.ALWAYS);

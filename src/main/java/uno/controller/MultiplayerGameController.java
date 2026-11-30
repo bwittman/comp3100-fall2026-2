@@ -104,8 +104,7 @@ public class MultiplayerGameController {
             try {
                 playCard(host, card.getId(), null);
             } catch (RuntimeException exception) {
-                showMessage(
-                        "Cannot Play Card",
+                showCannotPlayMessage(
                         exception.getMessage() == null
                                 ? "That card cannot be played."
                                 : exception.getMessage()
@@ -741,10 +740,10 @@ public class MultiplayerGameController {
         }
     }
 
-    private void showMessage(String title, String message) {
+    private void showCannotPlayMessage(String message) {
         Platform.runLater(() -> {
             Alert alert = new Alert(Alert.AlertType.INFORMATION);
-            alert.setTitle(title);
+            alert.setTitle("Cannot Play Card");
             alert.setHeaderText(null);
             alert.setContentText(message);
             alert.showAndWait();

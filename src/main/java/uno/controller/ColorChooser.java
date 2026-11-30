@@ -19,7 +19,7 @@ final class ColorChooser {
     }
 
     /**
-     * @return the chosen color, or null if the player cancelled
+     * @return the chosen color, or null if the player canceled
      */
     static Card.Color choose(Stage owner) {
         Dialog<Card.Color> dialog = new Dialog<>();

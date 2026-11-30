@@ -69,7 +69,7 @@ public class GameView {
         // Top navigation stays visible outside the scrolling content.
         returnToLobbyButton = NavButtons.back("Return to Lobby");
 
-        rulesButton = NavButtons.help("Rules");
+        rulesButton = NavButtons.rules();
 
         Region topSpacer = new Region();
         HBox.setHgrow(topSpacer, Priority.ALWAYS);
@@ -149,7 +149,7 @@ public class GameView {
         Label colorHeading = new Label("Active Color:");
         colorHeading.getStyleClass().add("active-color-heading");
 
-        activeColor = new Label("\u2014");
+        activeColor = new Label("—");
         activeColor.getStyleClass().add("active-color-value");
 
         HBox colorRow = new HBox(
@@ -288,7 +288,7 @@ public class GameView {
         }
 
         if (colorText == null || colorText.isBlank()) {
-            activeColor.setText("\u2014");
+            activeColor.setText("—");
         } else {
             String color = colorText.trim().toLowerCase(Locale.ROOT);
 
@@ -351,7 +351,7 @@ public class GameView {
         for (int i = 0; i < playerNames.size(); i++) {
             if (i > 0) {
                 Label arrow = new Label(
-                        reverse ? "\u2190" : "\u2192"
+                        reverse ? "←" : "→"
                 );
                 arrow.getStyleClass().addAll(
                         "game-section-title", "color-blue"

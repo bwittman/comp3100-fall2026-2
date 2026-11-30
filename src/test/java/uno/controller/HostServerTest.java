@@ -214,9 +214,7 @@ class HostServerTest {
 
         server.setDisconnectHandler(id -> disconnected.countDown());
 
-        server.setMessageHandler((id, message) -> {
-            received.countDown();
-        });
+        server.setMessageHandler((id, message) -> received.countDown());
 
         int port = availablePort();
         server.start(port);

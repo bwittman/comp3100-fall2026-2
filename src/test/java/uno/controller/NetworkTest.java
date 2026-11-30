@@ -125,9 +125,8 @@ class NetworkTest {
         MatchResultsMessage.Entry entry = new MatchResultsMessage.Entry(1, "A", "AI", 0);
         MatchResultsMessage message = new MatchResultsMessage("A", "AI", List.of(entry));
 
-        assertThrows(UnsupportedOperationException.class, () -> {
-            message.getEntries().add(new MatchResultsMessage.Entry(2, "B", "Human", 5));
-        });
+        assertThrows(UnsupportedOperationException.class, () ->
+                message.getEntries().add(new MatchResultsMessage.Entry(2, "B", "Human", 5)));
     }
 
     /** A PlayerAction retains its type, card ID, and color string after serialization. */
@@ -200,4 +199,4 @@ class NetworkTest {
         objectIn.setObjectInputFilter(NetworkFilters.unoProtocolFilter());
         return objectIn.readObject();
     }
-}
+}
