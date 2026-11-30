@@ -20,18 +20,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class GameStateBuilderTest {
 
     private GameEngine engine;
-    private Player host;
     private Player clientOne;
-    private Player clientTwo;
-    private Player ai;
 
     @BeforeEach
     void startGame() {
         engine = new GameEngine();
-        host = new Player("host", "Abiral");
+        Player host = new Player("host", "Abiral");
         clientOne = new Player("client-1", "Hussein");
-        clientTwo = new Player("client-2", "Hassan");
-        ai = new Player("ai-AI 1", "AI 1");
+        Player clientTwo = new Player("client-2", "Hassan");
+        Player ai = new Player("ai-AI 1", "AI 1");
 
         engine.addPlayer(host);
         engine.addPlayer(clientOne);
@@ -124,4 +121,4 @@ class GameStateBuilderTest {
                 .buildForClients(notStarted, Set.of(), false, null, null)
                 .isEmpty());
     }
-}
+}

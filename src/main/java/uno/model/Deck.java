@@ -76,7 +76,7 @@ public class Deck {
     /**
      * Adds a collection of cards back into the deck.
      *
-     * Used when the discard pile is recycled into
+     * <p>Used when the discard pile is recycled into
      * the draw pile.
      *
      * @param newCards the cards being returned to the deck

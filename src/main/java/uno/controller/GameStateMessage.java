@@ -2,6 +2,7 @@ package uno.controller;
 
 import uno.model.Card;
 
+import java.io.Serial;
 import java.io.Serializable;
 import java.util.List;
 
@@ -11,6 +12,7 @@ import java.util.List;
  */
 public class GameStateMessage implements Serializable {
 
+    @Serial
     private static final long serialVersionUID = 2L;
 
     // Who this message is for.

@@ -5,7 +5,7 @@ import java.io.ObjectInputFilter;
 /**
  * One shared deserialization filter for both the host and the clients.
  *
- * IMPORTANT: info.references() and info.streamBytes() are CUMULATIVE for the
+ * <p>IMPORTANT: info.references() and info.streamBytes() are CUMULATIVE for the
  * whole lifetime of an ObjectInputStream, not per message. Limiting them on a
  * long-lived socket kills the connection after a handful of messages, so they
  * must NOT be used here. We only whitelist classes and cap depth/array size.
@@ -43,4 +43,4 @@ public final class NetworkFilters {
             return ObjectInputFilter.Status.REJECTED;
         };
     }
-}
+}

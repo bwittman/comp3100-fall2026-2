@@ -3,7 +3,7 @@ package uno.model;
 /**
  * Handles the AI player's turn using a simple strategy.
  *
- * The bot plays the first legal card or draws if none is available.
+ * <p>The bot plays the first legal card or draws if none is available.
  * When playing a Wild card, it chooses the most common color in its hand.
  */
 public class SimpleBotStrategy implements BotStrategy {
@@ -73,4 +73,4 @@ public class SimpleBotStrategy implements BotStrategy {
 
         return bestColor;
     }
-}
+}

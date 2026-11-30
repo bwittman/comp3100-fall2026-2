@@ -141,7 +141,7 @@ class LobbyManagerTest {
                 lobby.getPlayers().get(1).getType());
     }
 
-    /** Removing an AI that does not exist changes nothing. */
+    /** Removing an unknown AI leaves the lobby unchanged. */
     @Test
     void removeUnknownAi() {
         lobby.addAI("AI 1");
@@ -149,4 +149,4 @@ class LobbyManagerTest {
         assertFalse(lobby.removeAI("AI 9"));
         assertEquals(2, lobby.getPlayers().size());
     }
-}
+}

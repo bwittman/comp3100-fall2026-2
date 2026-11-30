@@ -6,8 +6,8 @@ import java.util.List;
 /**
  * Represents Player
  *
- * Player has a unique ID, a display name, and a hand of cards.
- * Rules and turns are managed my game engine.
+ * <p>Player has a unique ID, a display name, and a hand of cards.
+ * Rules and turns are managed by the game engine.
  */
 public class Player {
 
@@ -50,4 +50,4 @@ public class Player {
     public int getHandSize() {
         return hand.size();
     }
-}
+}

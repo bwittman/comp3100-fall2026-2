@@ -41,9 +41,7 @@ public class LobbyCoordinator {
      * Processes a message received from a connected client.
      */
     private synchronized void handleMessage(int clientId, Object message) {
-        if (message instanceof PlayerAction) {
-            PlayerAction action = (PlayerAction) message;
-
+        if (message instanceof PlayerAction action) {
             if (action.getType() == ActionType.JOIN_LOBBY) {
                 handleJoinRequest(clientId, action);
             } else {
@@ -261,4 +259,4 @@ public class LobbyCoordinator {
             broadcastLobbyUpdate();
         }
     }
-}
+}

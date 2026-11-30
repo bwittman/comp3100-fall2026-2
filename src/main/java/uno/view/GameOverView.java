@@ -108,7 +108,7 @@ public class GameOverView {
         }
 
         resultsTable.setRowFactory(table ->
-                new TableRow<ResultEntry>() {
+                new TableRow<>() {
                     @Override
                     protected void updateItem(
                             ResultEntry entry,
@@ -228,4 +228,4 @@ public class GameOverView {
             return cardsLeft;
         }
     }
-}
+}

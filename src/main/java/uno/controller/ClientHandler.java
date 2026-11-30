@@ -25,7 +25,7 @@ public class ClientHandler {
         input = new ObjectInputStream(
                 socket.getInputStream());
 
-        // Whitelist the protocol classes see networkfliters for better explanation
+        // Whitelist the protocol classes (see NetworkFilters for details)
         input.setObjectInputFilter(NetworkFilters.unoProtocolFilter());
     }
 
@@ -58,4 +58,4 @@ public class ClientHandler {
     public void close() throws IOException {
         socket.close();
     }
-}
+}

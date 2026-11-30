@@ -1,5 +1,6 @@
 package uno.controller;
 
+import java.io.Serial;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -10,6 +11,7 @@ import java.util.List;
  */
 public class MatchResultsMessage implements Serializable {
 
+    @Serial
     private static final long serialVersionUID = 1L;
 
     private final String winnerName;
@@ -40,7 +42,8 @@ public class MatchResultsMessage implements Serializable {
 
     public static class Entry implements Serializable {
 
-        private static final long serialVersionUID = 1L;
+        @Serial
+    private static final long serialVersionUID = 1L;
 
         private final int rank;
         private final String playerName;

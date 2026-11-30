@@ -3,8 +3,7 @@ package uno.model;
 /**
  * Validates whether player action is legal
  * This should contain game rule checks, however it does not manage the turns of player, ui, etc
- *
- * */
+ */
 public class RuleValidator {
     //can a card be played
         //card can be played if it matches the color or type or if it's wild card

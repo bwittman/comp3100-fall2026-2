@@ -1,10 +1,12 @@
 package uno.controller;
 
+import java.io.Serial;
 import java.io.Serializable;
 import uno.model.Card;
 
 public class PlayerAction implements Serializable {
 
+    @Serial
     private static final long serialVersionUID = 1L;
 
     private final ActionType type;
@@ -84,4 +86,4 @@ public class PlayerAction implements Serializable {
     public String getChosenColor() {
         return chosenColor;
     }
-}
+}
