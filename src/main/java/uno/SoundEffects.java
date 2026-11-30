@@ -29,32 +29,34 @@ public final class SoundEffects {
     private SoundEffects() {
     }
 
-    static void load() {
+       static void load() {
         for (Effect effect : Effect.values()) {
             URL resource = SoundEffects.class.getResource("/audio/" + effect.fileName);
+
             if (resource == null) {
                 System.err.println("Missing audio file: " + effect.fileName);
-                continue;
+            } else {
+                loadClip(effect, resource);
             }
-
-            Clip clip = null;
-            try (AudioInputStream audio = AudioSystem.getAudioInputStream(resource)) {
-                clip = AudioSystem.getClip();
-                clip.open(audio);
-            } catch (IOException | UnsupportedAudioFileException
-                     | LineUnavailableException | IllegalArgumentException exception) {
-                if (clip != null) {
-                    clip.close();
-                }
-                System.err.println("Could not load " + effect.fileName
-                        + ": " + exception.getMessage());
-                continue;
-            }
-
-            CLIPS.put(effect, clip);
         }
     }
 
+    /** Opens one sound file and stores it. A sound that fails is skipped. */
+    private static void loadClip(Effect effect, URL resource) {
+        Clip clip = null;
+        try (AudioInputStream audio = AudioSystem.getAudioInputStream(resource)) {
+            clip = AudioSystem.getClip();
+            clip.open(audio);
+            CLIPS.put(effect, clip);
+        } catch (IOException | UnsupportedAudioFileException
+                 | LineUnavailableException | IllegalArgumentException exception) {
+            if (clip != null) {
+                clip.close();
+            }
+            System.err.println("Could not load " + effect.fileName
+                    + ": " + exception.getMessage());
+        }
+    }
     public static void play(Effect effect) {
         Clip clip = CLIPS.get(effect);
         if (clip != null) {
