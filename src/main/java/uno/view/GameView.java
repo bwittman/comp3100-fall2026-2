@@ -67,18 +67,19 @@ public class GameView {
         root.getStyleClass().addAll("screen", "game-screen");
 
         // Top navigation stays visible outside the scrolling content.
-        returnToLobbyButton = new Button("< Return to Lobby");
+        returnToLobbyButton = NavButtons.back("Return to Lobby");
 
-        rulesButton = new Button("[?] Rules");
+        rulesButton = NavButtons.help("Rules");
 
         Region topSpacer = new Region();
         HBox.setHgrow(topSpacer, Priority.ALWAYS);
 
-        Button musicButton = new Button("Mute Music");
-        musicButton.setId("music-button");
-
         HBox topRow = new HBox(
-                12, returnToLobbyButton, topSpacer, musicButton, rulesButton
+                12,
+                returnToLobbyButton,
+                topSpacer,
+                rulesButton,
+                NavButtons.music()
         );
         topRow.setAlignment(Pos.CENTER);
         topRow.setMinHeight(Region.USE_PREF_SIZE);

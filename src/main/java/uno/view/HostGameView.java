@@ -6,7 +6,9 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
 /**
@@ -55,23 +57,28 @@ public class HostGameView {
         fields.add(maxPlayersLabel, 0, 1);
         fields.add(maxPlayersField, 1, 1);
 
-        cancelButton = new Button("Cancel");
-        cancelButton.getStyleClass().add("host-setup-button");
+        cancelButton = NavButtons.back("Main Menu");
 
         createButton = new Button("Create");
         createButton.getStyleClass().addAll(
                 "host-setup-button", "button-primary"
         );
 
-        HBox buttons = new HBox(cancelButton, createButton);
+        HBox buttons = new HBox(createButton);
         buttons.getStyleClass().add("host-setup-buttons");
 
         setupPanel.getChildren().addAll(title, fields, buttons);
-        Button musicButton = new Button("Mute Music");
-        musicButton.setId("music-button");
-        setupPanel.getChildren().add(musicButton);
+        // Back to the menu at the top left, music at the top right.
+        Region topSpacer = new Region();
+        HBox.setHgrow(topSpacer, Priority.ALWAYS);
 
-        root.getChildren().add(setupPanel);
+        HBox topRow = new HBox(cancelButton, topSpacer, NavButtons.music());
+        topRow.setAlignment(Pos.CENTER);
+
+        StackPane center = new StackPane(setupPanel);
+        VBox.setVgrow(center, Priority.ALWAYS);
+
+        root.getChildren().addAll(topRow, center);
     }
 
     public VBox getRoot() {
@@ -93,4 +100,4 @@ public class HostGameView {
     public Button getCancelButton() {
         return cancelButton;
     }
-}
+}

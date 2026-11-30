@@ -1,19 +1,32 @@
 /* =========================================
    Foundation
+   Palette: navy background, dark panels, red primary buttons,
+   gold accents, light text.
    ========================================= */
 
 .root {
     -fx-font-family: "Segoe UI";
     -fx-font-size: 16px;
-    -fx-background-color: white;
+    -fx-background-color: #0F1130;
+
+    /* Base colors for built-in controls (text fields, tables, scroll bars). */
+    -fx-base: #1F2147;
+    -fx-background: #14163A;
+    -fx-control-inner-background: #0E1030;
+    -fx-accent: #FFC63A;
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
 }
 
 .label {
-    -fx-text-fill: #172033;
+    -fx-text-fill: #F4F5FF;
 }
 
 .screen {
-    -fx-background-color: white;
+    -fx-background-color: radial-gradient(
+            center 50% 0%, radius 100%,
+            #262A72 0%, #14163F 55%, #090A1E 100%
+    );
     -fx-padding: 20px;
 }
 
@@ -24,36 +37,83 @@
 .button {
     -fx-font-family: "Segoe UI";
     -fx-font-size: 16px;
-    -fx-text-fill: #172033;
-    -fx-background-color: #DCEBFF;
-    -fx-border-color: #3B4658;
+    -fx-font-weight: bold;
+    -fx-text-fill: #F4F5FF;
+    -fx-background-color: #1B1D3D;
+    -fx-border-color: #3A3E70;
     -fx-border-width: 1.5px;
-    -fx-background-radius: 9px;
-    -fx-border-radius: 9px;
+    -fx-background-radius: 12px;
+    -fx-border-radius: 12px;
     -fx-padding: 8px 20px;
     -fx-cursor: hand;
 }
 
-.button:hover {
-    -fx-background-color: #C5DCFF;
-}
-
-.button:pressed {
-    -fx-background-color: #AFCFFF;
-}
-
 .button-primary {
-    -fx-background-color: #2563EB;
+    -fx-background-color: linear-gradient(to bottom, #FF6A62, #E2323F);
     -fx-text-fill: white;
-    -fx-border-color: #2563EB;
+    -fx-border-color: transparent;
 }
 
-.button-primary:hover {
-    -fx-background-color: #1D4ED8;
+/* Text-only buttons in the corners: back, rules, music. */
+.nav-button {
+    -fx-background-color: transparent;
+    -fx-border-color: #FFC63A;
+    -fx-border-width: 1px;
+    -fx-text-fill: #B9BCE6;
+    -fx-font-size: 15px;
+    -fx-padding: 6px 14px;
+    -fx-graphic-text-gap: 8px;
 }
 
-.button-primary:pressed {
-    -fx-background-color: #1E40AF;
+.help-icon {
+    -fx-text-fill: #FFC63A;
+    -fx-font-weight: bold;
+}
+
+/* Icons drawn as shapes, colored like the button text. */
+.back-icon {
+    -fx-shape: "M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z";
+    -fx-background-color: #B9BCE6;
+    -fx-min-width: 9px;
+    -fx-pref-width: 9px;
+    -fx-max-width: 9px;
+    -fx-min-height: 14px;
+    -fx-pref-height: 14px;
+    -fx-max-height: 14px;
+}
+
+.music-icon {
+    -fx-shape: "M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z";
+    -fx-background-color: #B9BCE6;
+    -fx-min-width: 18px;
+    -fx-pref-width: 18px;
+    -fx-max-width: 18px;
+    -fx-min-height: 18px;
+    -fx-pref-height: 18px;
+    -fx-max-height: 18px;
+}
+
+.music-off .music-icon {
+    -fx-shape: "M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z";
+}
+
+/* =========================================
+   Text fields
+   ========================================= */
+
+.text-field {
+    -fx-background-color: #0E1030;
+    -fx-text-fill: #F4F5FF;
+    -fx-prompt-text-fill: #6F73A6;
+    -fx-border-color: #2E3160;
+    -fx-border-width: 1.5px;
+    -fx-background-radius: 10px;
+    -fx-border-radius: 10px;
+    -fx-padding: 8px 14px;
+}
+
+.text-field:focused {
+    -fx-border-color: #FFC63A;
 }
 
 /* =========================================
@@ -64,24 +124,24 @@
 .game-title {
     -fx-font-size: 36px;
     -fx-font-weight: bold;
-    -fx-text-fill: #172033;
+    -fx-text-fill: #F4F5FF;
 }
 
 .game-section-title {
     -fx-font-size: 20px;
     -fx-font-weight: bold;
-    -fx-text-fill: #172033;
+    -fx-text-fill: #F4F5FF;
 }
 
 .secondary-label {
     -fx-font-size: 14px;
-    -fx-text-fill: #687386;
+    -fx-text-fill: #A6AAD8;
 }
 
 .pile-label {
     -fx-font-size: 14px;
     -fx-font-weight: bold;
-    -fx-text-fill: #687386;
+    -fx-text-fill: #A6AAD8;
 }
 
 /* =========================================
@@ -89,28 +149,28 @@
    ========================================= */
 
 .top-bar {
-    -fx-background-color: #E8EFF9;
+    -fx-background-color: #161838;
     -fx-padding: 12px;
-    -fx-background-radius: 8px;
-    -fx-border-color: #3B4658;
-    -fx-border-radius: 8px;
+    -fx-background-radius: 12px;
+    -fx-border-color: #2D3060;
+    -fx-border-radius: 12px;
 }
 
 .panel {
-    -fx-background-color: white;
+    -fx-background-color: #161838;
     -fx-padding: 20px;
-    -fx-background-radius: 12px;
-    -fx-border-color: #3B4658;
+    -fx-background-radius: 18px;
+    -fx-border-color: #2D3060;
     -fx-border-width: 1.5px;
-    -fx-border-radius: 12px;
+    -fx-border-radius: 18px;
 }
 
 .game-panel,
 .hand-panel {
-    -fx-border-color: #3B4658;
+    -fx-border-color: #2D3060;
     -fx-border-width: 1.5px;
-    -fx-border-radius: 12px;
-    -fx-background-radius: 12px;
+    -fx-border-radius: 16px;
+    -fx-background-radius: 16px;
 }
 
 /* =========================================
@@ -118,18 +178,19 @@
    ========================================= */
 
 .player-box {
-    -fx-background-color: #F1F5F9;
+    -fx-background-color: #1F2147;
     -fx-padding: 12px;
     -fx-alignment: center;
-    -fx-background-radius: 8px;
-    -fx-border-color: #94A3B8;
-    -fx-border-radius: 8px;
+    -fx-background-radius: 14px;
+    -fx-border-color: #34386A;
+    -fx-border-radius: 14px;
 }
 
 .player-box-active {
-    -fx-background-color: #DBEAFE;
-    -fx-border-color: #2563EB;
+    -fx-background-color: #2A2752;
+    -fx-border-color: #FFC63A;
     -fx-border-width: 2px;
+    -fx-effect: dropshadow(gaussian, rgba(255, 198, 58, 0.35), 16, 0.1, 0, 0);
 }
 
 /* =========================================
@@ -245,6 +306,16 @@
     -fx-opacity: 0.55;
 }
 
+/* White behind each card picture in the hand, so faded cards look the
+   same as they did on the original white background. The insets match
+   the card picture inside its 90 x 125 button. */
+.game-hand-cards .button.uno-card.card-with-image,
+.game-hand-cards .button.uno-card.card-with-image.card-disabled {
+    -fx-background-color: white;
+    -fx-background-insets: 3px 6px 3px 6px;
+    -fx-background-radius: 10px;
+}
+
 /* =========================================
    Draw pile
    ========================================= */
@@ -277,7 +348,16 @@
     -fx-background-image: url("cards/BACK.png");
     -fx-background-repeat: no-repeat;
     -fx-background-position: center;
-    -fx-background-size: contain;
+    /* Same size as the hand and discard card pictures. */
+    -fx-background-size: 81px 121px;
+}
+
+/* Card pictures need no outline: on the dark theme the outline and
+   the gap inside it looked like empty space around each card. */
+.button.uno-card.card-with-image,
+.game-hand-cards .button.uno-card.card-with-image.card-disabled,
+.label.draw-pile-back {
+    -fx-border-color: transparent;
 }
 
 /* =========================================
@@ -287,13 +367,13 @@
 .turn-label {
     -fx-font-size: 16px;
     -fx-font-weight: bold;
-    -fx-text-fill: #172033;
+    -fx-text-fill: #F4F5FF;
 }
 
 .active-color-label {
     -fx-font-size: 13px;
-    -fx-text-fill: #334155;
-    -fx-background-color: #F1F5F9;
+    -fx-text-fill: #D7D9FF;
+    -fx-background-color: #1F2147;
     -fx-background-radius: 8px;
     -fx-padding: 5px 12px;
 }
@@ -301,7 +381,7 @@
 .active-color-heading {
     -fx-font-size: 16px;
     -fx-font-weight: bold;
-    -fx-text-fill: #172033;
+    -fx-text-fill: #F4F5FF;
 }
 
 .active-color-value {
@@ -310,12 +390,12 @@
 }
 
 .action-banner {
-    -fx-background-color: #EFF6FF;
+    -fx-background-color: rgba(0, 0, 0, 0.28);
     -fx-background-radius: 24px;
-    -fx-border-color: #34404D;
+    -fx-border-color: transparent;
     -fx-border-width: 2px;
     -fx-border-radius: 24px;
-    -fx-text-fill: #172033;
+    -fx-text-fill: #FFFFFF;
     -fx-font-size: 16px;
     -fx-font-weight: bold;
     -fx-padding: 10px 18px;
@@ -323,32 +403,32 @@
     -fx-text-alignment: center;
 }
 
-/* Shared text colors, including active color and played-card messages. */
+/* Shared text colors, light enough to read on the dark background. */
 .color-red,
 .active-color-value.color-red,
 .action-banner.color-red {
-    -fx-text-fill: #C62828;
+    -fx-text-fill: #FF8A80;
 }
 
 .color-blue {
-    -fx-text-fill: #1565C0;
+    -fx-text-fill: #8AB8FF;
 }
 
 .active-color-value.color-blue,
 .action-banner.color-blue {
-    -fx-text-fill: #2563EB;
+    -fx-text-fill: #8AB8FF;
 }
 
 .color-green,
 .active-color-value.color-green,
 .action-banner.color-green {
-    -fx-text-fill: #2E7D32;
+    -fx-text-fill: #7EE2A0;
 }
 
 .color-yellow,
 .active-color-value.color-yellow,
 .action-banner.color-yellow {
-    -fx-text-fill: #947000;
+    -fx-text-fill: #FFD666;
 }
 
 /* =========================================
@@ -371,17 +451,17 @@
 }
 
 .hand-scroll .scroll-bar:horizontal .track {
-    -fx-background-color: #F1F5F9;
+    -fx-background-color: #1B1D3D;
     -fx-background-radius: 6px;
 }
 
 .hand-scroll .scroll-bar:horizontal .thumb {
-    -fx-background-color: #94A3B8;
+    -fx-background-color: #4A4E85;
     -fx-background-radius: 6px;
 }
 
 .hand-scroll .scroll-bar:horizontal .thumb:hover {
-    -fx-background-color: #64748B;
+    -fx-background-color: #5F64A0;
 }
 
 /* =========================================
@@ -389,21 +469,22 @@
    ========================================= */
 
 .host-setup-panel {
-    -fx-spacing: 26px;
+    -fx-spacing: 24px;
     -fx-alignment: center;
     -fx-padding: 32px;
     -fx-max-width: 480px;
-    -fx-background-color: white;
-    -fx-background-radius: 12px;
-    -fx-border-color: #3B4658;
+    -fx-background-color: #161838;
+    -fx-background-radius: 18px;
+    -fx-border-color: #2D3060;
     -fx-border-width: 1.5px;
-    -fx-border-radius: 12px;
+    -fx-border-radius: 18px;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.45), 30, 0.1, 0, 8);
 }
 
 .host-setup-title {
     -fx-font-size: 28px;
     -fx-font-weight: bold;
-    -fx-text-fill: #172033;
+    -fx-text-fill: #F4F5FF;
 }
 
 .host-setup-fields {
@@ -429,11 +510,11 @@
 }
 
 .field-readonly {
-    -fx-background-color: #F1F5F9;
-    -fx-text-fill: #64748B;
-    -fx-background-radius: 4px;
-    -fx-border-color: #CBD5E1;
-    -fx-border-radius: 4px;
+    -fx-background-color: #1B1D3D;
+    -fx-text-fill: #A6AAD8;
+    -fx-background-radius: 10px;
+    -fx-border-color: #2E3160;
+    -fx-border-radius: 10px;
 }
 
 /* =========================================
@@ -441,15 +522,18 @@
    ========================================= */
 
 .lobby-screen {
-    -fx-background-color: white;
+    -fx-background-color: radial-gradient(
+            center 50% 0%, radius 100%,
+            #262A72 0%, #14163F 55%, #090A1E 100%
+    );
 }
 
 .lobby-top-bar {
-    -fx-background-color: #E8EFF9;
+    -fx-background-color: #161838;
     -fx-padding: 14px;
-    -fx-border-color: #34404D;
-    -fx-border-radius: 8px;
-    -fx-background-radius: 8px;
+    -fx-border-color: #2D3060;
+    -fx-border-radius: 12px;
+    -fx-background-radius: 12px;
     -fx-font-size: 16px;
 }
 
@@ -460,18 +544,19 @@
 .lobby-panel {
     -fx-max-width: 620px;
     -fx-padding: 24px;
-    -fx-background-color: white;
-    -fx-border-color: #34404D;
+    -fx-background-color: #161838;
+    -fx-border-color: #2D3060;
     -fx-border-width: 1.5px;
-    -fx-border-radius: 12px;
-    -fx-background-radius: 12px;
+    -fx-border-radius: 18px;
+    -fx-background-radius: 18px;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.45), 30, 0.1, 0, 8);
 }
 
 .lobby-status {
     -fx-font-size: 22px;
     -fx-font-weight: bold;
     -fx-padding: 0 0 12px 0;
-    -fx-border-color: transparent transparent #CBD5E1 transparent;
+    -fx-border-color: transparent transparent #2D3060 transparent;
 }
 
 .lobby-player-list {
@@ -481,8 +566,8 @@
 .lobby-player-row {
     -fx-padding: 8px 12px;
     -fx-min-height: 48px;
-    -fx-background-color: #F1F5F9;
-    -fx-background-radius: 8px;
+    -fx-background-color: #1F2147;
+    -fx-background-radius: 12px;
 }
 
 .lobby-player-label {
@@ -490,26 +575,32 @@
 }
 
 .lobby-button {
-    -fx-background-color: white;
-    -fx-border-color: #34404D;
-    -fx-border-radius: 8px;
-    -fx-background-radius: 8px;
+    -fx-background-color: #1B1D3D;
+    -fx-border-color: #3A3E70;
+    -fx-border-radius: 12px;
+    -fx-background-radius: 12px;
     -fx-font-size: 16px;
     -fx-padding: 8px 16px;
 }
 
-.lobby-button:hover {
-    -fx-background-color: #EFF6FF;
-}
-
-.lobby-button:pressed {
-    -fx-background-color: #DBEAFE;
-}
-
+/* Kick and Remove inside a player row. */
 .lobby-row-button {
     -fx-pref-width: 90px;
     -fx-font-size: 14px;
     -fx-padding: 5px 12px;
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-text-fill: #B9BCE6;
+}
+
+/* Full-width dashed "+ Add AI Player" under the list. */
+.add-ai-button {
+    -fx-background-color: rgba(255, 255, 255, 0.03);
+    -fx-border-color: #3A3E70;
+    -fx-border-style: dashed;
+    -fx-text-fill: #A6AAD8;
+    -fx-font-size: 15px;
+    -fx-padding: 10px 16px;
 }
 
 .lobby-bottom-bar {
@@ -520,18 +611,35 @@
    Main menu
    ========================================= */
 
+.menu-card-fan {
+    -fx-min-height: 185px;
+    -fx-pref-height: 185px;
+    -fx-alignment: top-center;
+}
+
+.menu-fan-card {
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.55), 18, 0.15, 0, 6);
+}
+
 .menu-title {
-    -fx-font-size: 80px;
+    -fx-font-family: "Segoe UI Black";
+    -fx-font-size: 96px;
     -fx-font-weight: bold;
-    -fx-text-fill: #E53935;
-    -fx-padding: 0 0 20px 0;
+    -fx-text-fill: linear-gradient(to bottom, #FFD84D, #FF9A1F);
+    -fx-padding: 0;
+}
+
+.menu-subtitle {
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #C9CCF0;
 }
 
 .menu-button {
-    -fx-min-width: 230px;
-    -fx-pref-width: 230px;
-    -fx-min-height: 52px;
-    -fx-font-size: 20px;
+    -fx-min-width: 300px;
+    -fx-pref-width: 300px;
+    -fx-min-height: 56px;
+    -fx-font-size: 18px;
 }
 
 /* =========================================
@@ -543,17 +651,18 @@
     -fx-alignment: center;
     -fx-padding: 32px;
     -fx-max-width: 480px;
-    -fx-background-color: white;
-    -fx-background-radius: 12px;
-    -fx-border-color: #3B4658;
+    -fx-background-color: #161838;
+    -fx-background-radius: 18px;
+    -fx-border-color: #2D3060;
     -fx-border-width: 1.5px;
-    -fx-border-radius: 12px;
+    -fx-border-radius: 18px;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.45), 30, 0.1, 0, 8);
 }
 
 .join-setup-title {
     -fx-font-size: 28px;
     -fx-font-weight: bold;
-    -fx-text-fill: #172033;
+    -fx-text-fill: #F4F5FF;
 }
 
 .join-setup-fields {
@@ -580,7 +689,7 @@
 
 .join-status {
     -fx-font-size: 14px;
-    -fx-text-fill: #334155;
+    -fx-text-fill: #A6AAD8;
     -fx-alignment: center;
     -fx-text-alignment: center;
     -fx-min-height: 36px;
@@ -593,7 +702,10 @@
 .client-waiting-label {
     -fx-font-size: 16px;
     -fx-font-weight: bold;
-    -fx-text-fill: #64748B;
+    -fx-text-fill: #B9BCE6;
+    -fx-background-color: #1B1D3D;
+    -fx-background-radius: 12px;
+    -fx-padding: 10px 18px;
 }
 
 /* =========================================
@@ -650,10 +762,10 @@
 
 .game-hand-area {
     -fx-padding: 12px;
-    -fx-background-color: #F8FAFC;
-    -fx-background-radius: 12px;
-    -fx-border-color: #CBD5E1;
-    -fx-border-radius: 12px;
+    -fx-background-color: #161838;
+    -fx-background-radius: 16px;
+    -fx-border-color: #2D3060;
+    -fx-border-radius: 16px;
 }
 
 .game-hand-cards {
@@ -665,17 +777,17 @@
    ========================================= */
 
 .color-picker {
-    -fx-background-color: white;
+    -fx-background-color: #161838;
 }
 
 .color-picker .header-panel {
-    -fx-background-color: #EFF6FF;
+    -fx-background-color: #1E2150;
 }
 
 .color-picker .header-panel .label {
     -fx-font-size: 22px;
     -fx-font-weight: bold;
-    -fx-text-fill: #172033;
+    -fx-text-fill: #F4F5FF;
 }
 
 .color-picker-grid {
@@ -705,6 +817,46 @@
 }
 
 /* =========================================
+   Rules dialog
+   ========================================= */
+
+.rules-dialog {
+    -fx-background-color: #15173A;
+}
+
+.rules-dialog .header-panel {
+    -fx-background-color: #1E2150;
+    -fx-padding: 12px 20px;
+}
+
+.rules-dialog .header-panel .label {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: white;
+}
+
+.rules-dialog > .content {
+    -fx-padding: 16px 20px;
+}
+
+.rules-dialog .button-bar {
+    -fx-background-color: #15173A;
+}
+
+.rules-heading {
+    -fx-font-family: "Segoe UI";
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-fill: #FFC63A;
+}
+
+.rules-text {
+    -fx-font-family: "Segoe UI";
+    -fx-font-size: 15px;
+    -fx-fill: #C9CCF0;
+}
+
+/* =========================================
    Match results
    ========================================= */
 
@@ -715,55 +867,55 @@
 .results-winner {
     -fx-font-size: 26px;
     -fx-font-weight: bold;
-    -fx-text-fill: #1565C0;
+    -fx-text-fill: #FFC63A;
     -fx-text-alignment: center;
 }
 
 .results-table {
     -fx-pref-height: 300px;
-    -fx-background-color: white;
-    -fx-border-color: #CBD5E1;
-    -fx-border-radius: 8px;
-    -fx-background-radius: 8px;
+    -fx-background-color: #161838;
+    -fx-border-color: #2D3060;
+    -fx-border-radius: 12px;
+    -fx-background-radius: 12px;
     -fx-fixed-cell-size: 40px;
 }
 
 .results-table .column-header,
 .results-table .filler {
-    -fx-background-color: #E8EFF9;
+    -fx-background-color: #1F2147;
     -fx-pref-height: 42px;
 }
 
 .results-table .column-header .label {
     -fx-font-weight: bold;
-    -fx-text-fill: #172033;
+    -fx-text-fill: #F4F5FF;
 }
 
 .results-table .table-cell {
     -fx-alignment: center;
-    -fx-text-fill: #172033;
+    -fx-text-fill: #F4F5FF;
     -fx-border-color: transparent;
 }
 
 .results-table .table-row-cell {
-    -fx-background-color: white;
+    -fx-background-color: #161838;
 }
 
 .results-table .table-row-cell:odd {
-    -fx-background-color: #F8FAFC;
+    -fx-background-color: #1A1C40;
 }
 
 .results-table .table-row-cell:selected {
-    -fx-background-color: #DBEAFE;
+    -fx-background-color: #2A2E60;
 }
 
 .results-table .results-winner-row {
-    -fx-background-color: #DCFCE7;
+    -fx-background-color: #1E3A33;
 }
 
 .results-table .results-winner-row .table-cell {
     -fx-font-weight: bold;
-    -fx-text-fill: #166534;
+    -fx-text-fill: #86EFAC;
 }
 
 .results-bottom-bar {

@@ -102,8 +102,7 @@ public class ClientLobbyView {
 
         layout.setCenter(centerScroll);
 
-        leaveButton = new Button("< Leave Lobby");
-        leaveButton.getStyleClass().add("lobby-button");
+        leaveButton = NavButtons.back("Leave Lobby");
 
         Label waitingLabel = new Label("Waiting for host to start...");
         waitingLabel.getStyleClass().add("client-waiting-label");
@@ -117,9 +116,8 @@ public class ClientLobbyView {
         bottomBar.setAlignment(Pos.CENTER);
         bottomBar.getStyleClass().add("lobby-bottom-bar");
 
-        Button musicButton = new Button("Mute Music");
-        musicButton.setId("music-button");
-        bottomBar.getChildren().add(1, musicButton);
+        // Music sits next to the waiting message, on the right.
+        bottomBar.getChildren().add(2, NavButtons.music());
 
         layout.setBottom(bottomBar);
     }
@@ -151,4 +149,4 @@ public class ClientLobbyView {
     public Button getLeaveButton() {
         return leaveButton;
     }
-}
+}

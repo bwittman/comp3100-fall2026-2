@@ -85,7 +85,7 @@ public class MultiplayerGameController {
         });
 
         gameView.getRulesButton().setOnAction(
-                event -> RulesDialog.showGameRules(stage)
+                event -> RulesDialog.show(stage)
         );
 
         refreshHostView();
@@ -750,4 +750,4 @@ public class MultiplayerGameController {
             alert.showAndWait();
         });
     }
-}
+}

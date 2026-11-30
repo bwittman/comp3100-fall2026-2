@@ -231,7 +231,7 @@ public class ClientLobbyController {
             gameView.setPlayerControlsEnabled(false);
 
             gameView.getRulesButton().setOnAction(
-                    event -> RulesDialog.showGameRules(stage)
+                    event -> RulesDialog.show(stage)
             );
 
             gameView.getDrawCardButton().setOnAction(
@@ -599,4 +599,4 @@ public class ClientLobbyController {
 
         stage.getScene().setRoot(resultsView.getRoot());
     }
-}
+}

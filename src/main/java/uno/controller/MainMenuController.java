@@ -22,7 +22,7 @@ public class MainMenuController {
         view.getHostButton().setOnAction(event -> openHostGame());
         view.getJoinButton().setOnAction(event -> openJoinGame());
         view.getRulesButton().setOnAction(
-                event -> RulesDialog.showMenuRules(stage)
+                event -> RulesDialog.show(stage)
         );
     }
 

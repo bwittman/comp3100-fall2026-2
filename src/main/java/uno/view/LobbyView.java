@@ -96,10 +96,12 @@ public class LobbyView {
         playerList.getChildren().add(hostRow);
 
         addAIButton = new Button("+ Add AI Player");
-        addAIButton.getStyleClass().add("lobby-button");
+        addAIButton.getStyleClass().add("add-ai-button");
+        addAIButton.setMaxWidth(Double.MAX_VALUE);
 
+        // Full width, directly under the player list.
         HBox addAIRow = new HBox(addAIButton);
-        addAIRow.setAlignment(Pos.CENTER_LEFT);
+        HBox.setHgrow(addAIButton, Priority.ALWAYS);
 
         VBox lobbyPanel = new VBox(
                 20, heading, playerList, addAIRow
@@ -122,8 +124,7 @@ public class LobbyView {
         root.setCenter(centerScroll);
 
         // Bottom navigation.
-        cancelButton = new Button("< Leave Lobby");
-        cancelButton.getStyleClass().add("lobby-button");
+        cancelButton = NavButtons.back("Leave Lobby");
 
         startGameButton = new Button(
                 "Start Game (1/" + maxPlayers + ")"
@@ -140,9 +141,8 @@ public class LobbyView {
         bottomBar.setAlignment(Pos.CENTER);
         bottomBar.getStyleClass().add("lobby-bottom-bar");
 
-        Button musicButton = new Button("Mute Music");
-        musicButton.setId("music-button");
-        bottomBar.getChildren().add(1, musicButton);
+        // Music sits next to Start Game, on the right.
+        bottomBar.getChildren().add(2, NavButtons.music());
 
         root.setBottom(bottomBar);
     }
@@ -193,4 +193,4 @@ public class LobbyView {
     public Button getCancelButton() {
         return cancelButton;
     }
-}
+}

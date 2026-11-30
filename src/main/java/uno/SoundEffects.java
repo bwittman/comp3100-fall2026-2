@@ -29,7 +29,7 @@ public final class SoundEffects {
     private SoundEffects() {
     }
 
-       static void load() {
+    static void load() {
         for (Effect effect : Effect.values()) {
             URL resource = SoundEffects.class.getResource("/audio/" + effect.fileName);
 
@@ -57,6 +57,7 @@ public final class SoundEffects {
                     + ": " + exception.getMessage());
         }
     }
+
     public static void play(Effect effect) {
         Clip clip = CLIPS.get(effect);
         if (clip != null) {
@@ -72,4 +73,4 @@ public final class SoundEffects {
         }
         CLIPS.clear();
     }
-}
+}

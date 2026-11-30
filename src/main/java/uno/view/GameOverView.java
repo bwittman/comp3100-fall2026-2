@@ -157,9 +157,7 @@ public class GameOverView {
         );
         bottomBar.setAlignment(Pos.CENTER);
         bottomBar.getStyleClass().add("results-bottom-bar");
-        Button musicButton = new Button("Mute Music");
-        musicButton.setId("music-button");
-        bottomBar.getChildren().add(1, musicButton);
+        bottomBar.getChildren().add(1, NavButtons.music());
 
         layout.setBottom(bottomBar);
     }

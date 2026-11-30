@@ -48,14 +48,23 @@ public class Main extends Application {
         music.updateFor(root);
 
         if (root.lookup("#music-button") instanceof Button button) {
-            button.setText(music.isMuted() ? "Unmute Music" : "Mute Music");
+            showMusicState(button);
 
             button.setOnAction(event -> {
-                boolean muted = !music.isMuted();
-                music.setMuted(muted);
+                music.setMuted(!music.isMuted());
                 music.updateFor(root);
-                button.setText(muted ? "Unmute Music" : "Mute Music");
+                showMusicState(button);
             });
+        }
+    }
+
+    /** Shows "Music on" or "Music off" and switches the speaker icon. */
+    private void showMusicState(Button button) {
+        button.setText(music.isMuted() ? "Music off" : "Music on");
+        button.getStyleClass().remove("music-off");
+
+        if (music.isMuted()) {
+            button.getStyleClass().add("music-off");
         }
     }
 
@@ -68,4 +77,4 @@ public class Main extends Application {
     public static void main(String[] args) {
         launch(args);
     }
-}
+}

@@ -6,7 +6,9 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
 /**
@@ -57,15 +59,14 @@ public class JoinGameView {
         fields.add(ipLabel, 0, 1);
         fields.add(ipField, 1, 1);
 
-        backButton = new Button("Cancel");
-        backButton.getStyleClass().add("join-setup-button");
+        backButton = NavButtons.back("Main Menu");
 
         connectButton = new Button("Connect");
         connectButton.getStyleClass().addAll(
                 "join-setup-button", "button-primary"
         );
 
-        HBox buttons = new HBox(backButton, connectButton);
+        HBox buttons = new HBox(connectButton);
         buttons.getStyleClass().add("join-setup-buttons");
 
         // The controller writes connection and error messages here.
@@ -75,6 +76,13 @@ public class JoinGameView {
         statusLabel.setMinHeight(Region.USE_PREF_SIZE);
         statusLabel.getStyleClass().add("join-status");
 
+        // Takes no space until there is a message, so this panel is
+        // the same size as the Host Game panel.
+        statusLabel.visibleProperty().bind(
+                statusLabel.textProperty().isNotEmpty()
+        );
+        statusLabel.managedProperty().bind(statusLabel.visibleProperty());
+
         setupPanel.getChildren().addAll(
                 title,
                 fields,
@@ -82,11 +90,17 @@ public class JoinGameView {
                 statusLabel
         );
 
-        Button musicButton = new Button("Mute Music");
-        musicButton.setId("music-button");
-        setupPanel.getChildren().add(musicButton);
+        // Back to the menu at the top left, music at the top right.
+        Region topSpacer = new Region();
+        HBox.setHgrow(topSpacer, Priority.ALWAYS);
 
-        root.getChildren().add(setupPanel);
+        HBox topRow = new HBox(backButton, topSpacer, NavButtons.music());
+        topRow.setAlignment(Pos.CENTER);
+
+        StackPane center = new StackPane(setupPanel);
+        VBox.setVgrow(center, Priority.ALWAYS);
+
+        root.getChildren().addAll(topRow, center);
     }
 
     public VBox getRoot() {
@@ -112,4 +126,4 @@ public class JoinGameView {
     public Label getStatusLabel() {
         return statusLabel;
     }
-}
+}
