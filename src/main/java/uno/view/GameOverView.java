@@ -142,13 +142,6 @@ public class GameOverView {
         returnToLobbyButton = new Button("Return to Lobby");
         returnToLobbyButton.getStyleClass().add("button-primary");
 
-        // Enabled when a controller supplies its navigation action.
-        returnToLobbyButton.setDisable(true);
-        returnToLobbyButton.onActionProperty().addListener(
-                (observable, oldAction, newAction) ->
-                        returnToLobbyButton.setDisable(newAction == null)
-        );
-
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 

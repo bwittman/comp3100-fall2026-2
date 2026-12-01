@@ -12,7 +12,7 @@ import java.io.IOException;
 import java.io.SequenceInputStream;
 import java.net.URL;
 
-final class BackgroundMusic {
+public final class BackgroundMusic {
     private enum Track {
         SILENT,
         LOBBY,
@@ -23,11 +23,11 @@ final class BackgroundMusic {
     private Clip clip;
     private boolean muted;
 
-    boolean isMuted() {
+    public boolean isMuted() {
         return muted;
     }
 
-    void setMuted(boolean muted) {
+    public void setMuted(boolean muted) {
         if (this.muted == muted) {
             return;
         }
@@ -43,7 +43,7 @@ final class BackgroundMusic {
         }
     }
 
-    void updateFor(Parent root) {
+    public void updateFor(Parent root) {
         Track requestedTrack = trackFor(root);
 
         if (requestedTrack != currentTrack) {
@@ -138,7 +138,7 @@ final class BackgroundMusic {
         return AudioSystem.getAudioInputStream(resource);
     }
 
-    void stop() {
+    public void stop() {
         if (clip != null) {
             clip.close();
             clip = null;

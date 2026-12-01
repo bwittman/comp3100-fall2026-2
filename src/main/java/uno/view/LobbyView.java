@@ -1,7 +1,5 @@
 package uno.view;
 
-import javafx.beans.binding.Bindings;
-import javafx.collections.ListChangeListener;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
@@ -47,53 +45,18 @@ public class LobbyView {
         hostInfoLabel.getStyleClass().add("lobby-top-bar");
         root.setTop(hostInfoLabel);
 
-        // The controller updates this label through getStatusLabel().
-        statusLabel = new Label("Players: 1/" + maxPlayers);
-
-        // Present the controller's count as the panel heading.
-        Label heading = new Label();
-        heading.textProperty().bind(
-                Bindings.createStringBinding(
-                        () -> {
-                            String text = statusLabel.getText();
-
-                            if (text != null
-                                    && text.startsWith("Players: ")) {
-                                return "Connected Players ("
-                                        + text.substring("Players: ".length())
-                                        + ")";
-                            }
-
-                            return text == null ? "" : text;
-                        },
-                        statusLabel.textProperty()
-                )
-        );
-
-        heading.setMaxWidth(Double.MAX_VALUE);
-        heading.setAlignment(Pos.CENTER);
-        heading.getStyleClass().add("lobby-status");
+        // The controller updates this heading through getStatusLabel().
+        statusLabel = new Label("Connected Players (1/" + maxPlayers + ")");
+        statusLabel.setMaxWidth(Double.MAX_VALUE);
+        statusLabel.setAlignment(Pos.CENTER);
+        statusLabel.getStyleClass().add("lobby-status");
 
         playerList = new VBox(12);
         playerList.setFillWidth(true);
         playerList.getStyleClass().add("lobby-player-list");
 
-        // Style rows whenever the controller rebuilds the list.
-        playerList.getChildren().addListener(
-                (ListChangeListener<Node>) change -> {
-                    while (change.next()) {
-                        if (change.wasAdded()) {
-                            for (Node row : change.getAddedSubList()) {
-                                stylePlayerRow(row);
-                            }
-                        }
-                    }
-                }
-        );
-
         Label hostLabel = new Label(hostName + " (Host / You)");
-        HBox hostRow = new HBox(hostLabel);
-        playerList.getChildren().add(hostRow);
+        addPlayerRow(new HBox(hostLabel));
 
         addAIButton = new Button("+ Add AI Player");
         addAIButton.getStyleClass().add("add-ai-button");
@@ -104,7 +67,7 @@ public class LobbyView {
         HBox.setHgrow(addAIButton, Priority.ALWAYS);
 
         VBox lobbyPanel = new VBox(
-                20, heading, playerList, addAIRow
+                20, statusLabel, playerList, addAIRow
         );
         lobbyPanel.getStyleClass().add("lobby-panel");
         lobbyPanel.setMaxHeight(Region.USE_PREF_SIZE);
@@ -148,26 +111,26 @@ public class LobbyView {
     }
 
     /**
-     * Applies presentation settings to controller-created rows.
+     * Styles a row built by the controller and adds it to the player list.
      */
-    private void stylePlayerRow(Node node) {
-        if (node instanceof HBox row) {
-            row.setAlignment(Pos.CENTER_LEFT);
-            row.setMaxWidth(Double.MAX_VALUE);
-            row.getStyleClass().add("lobby-player-row");
+    public void addPlayerRow(HBox row) {
+        row.setAlignment(Pos.CENTER_LEFT);
+        row.setMaxWidth(Double.MAX_VALUE);
+        row.getStyleClass().add("lobby-player-row");
 
-            for (Node child : row.getChildren()) {
-                if (child instanceof Label label) {
-                    label.setMaxWidth(Double.MAX_VALUE);
-                    label.setWrapText(true);
-                    label.getStyleClass().add("lobby-player-label");
-                    HBox.setHgrow(label, Priority.ALWAYS);
-                } else if (child instanceof Button button) {
-                    button.setMinWidth(Region.USE_PREF_SIZE);
-                    button.getStyleClass().add("lobby-row-button");
-                }
+        for (Node child : row.getChildren()) {
+            if (child instanceof Label label) {
+                label.setMaxWidth(Double.MAX_VALUE);
+                label.setWrapText(true);
+                label.getStyleClass().add("lobby-player-label");
+                HBox.setHgrow(label, Priority.ALWAYS);
+            } else if (child instanceof Button button) {
+                button.setMinWidth(Region.USE_PREF_SIZE);
+                button.getStyleClass().add("lobby-row-button");
             }
         }
+
+        playerList.getChildren().add(row);
     }
 
     public Parent getRoot() {

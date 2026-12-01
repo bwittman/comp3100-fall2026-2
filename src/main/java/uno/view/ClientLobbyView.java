@@ -1,9 +1,6 @@
 package uno.view;
 
-import javafx.beans.binding.Bindings;
-import javafx.collections.ListChangeListener;
 import javafx.geometry.Pos;
-import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
@@ -42,49 +39,16 @@ public class ClientLobbyView {
 
         // The controller writes player counts and connection status here.
         statusLabel = new Label("Waiting for lobby updates...");
-
-        Label heading = new Label();
-        heading.textProperty().bind(
-                Bindings.createStringBinding(
-                        () -> {
-                            String text = statusLabel.getText();
-
-                            if (text != null
-                                    && text.startsWith("Players: ")) {
-                                return "Connected Players ("
-                                        + text.substring("Players: ".length())
-                                        + ")";
-                            }
-
-                            return text == null ? "" : text;
-                        },
-                        statusLabel.textProperty()
-                )
-        );
-
-        heading.setMaxWidth(Double.MAX_VALUE);
-        heading.setAlignment(Pos.CENTER);
-        heading.setWrapText(true);
-        heading.getStyleClass().add("lobby-status");
+        statusLabel.setMaxWidth(Double.MAX_VALUE);
+        statusLabel.setAlignment(Pos.CENTER);
+        statusLabel.setWrapText(true);
+        statusLabel.getStyleClass().add("lobby-status");
 
         playerList = new VBox(12);
         playerList.setFillWidth(true);
         playerList.getStyleClass().add("lobby-player-list");
 
-        // Style the player labels added by the controller.
-        playerList.getChildren().addListener(
-                (ListChangeListener<Node>) change -> {
-                    while (change.next()) {
-                        if (change.wasAdded()) {
-                            for (Node node : change.getAddedSubList()) {
-                                stylePlayerLabel(node);
-                            }
-                        }
-                    }
-                }
-        );
-
-        VBox lobbyPanel = new VBox(20, heading, playerList);
+        VBox lobbyPanel = new VBox(20, statusLabel, playerList);
         lobbyPanel.getStyleClass().add("lobby-panel");
         lobbyPanel.setMaxHeight(Region.USE_PREF_SIZE);
 
@@ -122,16 +86,18 @@ public class ClientLobbyView {
         layout.setBottom(bottomBar);
     }
 
-    private void stylePlayerLabel(Node node) {
-        if (node instanceof Label label) {
-            label.setMaxWidth(Double.MAX_VALUE);
-            label.setAlignment(Pos.CENTER_LEFT);
-            label.setWrapText(true);
-            label.getStyleClass().addAll(
-                    "lobby-player-row",
-                    "lobby-player-label"
-            );
-        }
+    /**
+     * Styles a player label built by the controller and adds it to the list.
+     */
+    public void addPlayerLabel(Label label) {
+        label.setMaxWidth(Double.MAX_VALUE);
+        label.setAlignment(Pos.CENTER_LEFT);
+        label.setWrapText(true);
+        label.getStyleClass().addAll(
+                "lobby-player-row",
+                "lobby-player-label"
+        );
+        playerList.getChildren().add(label);
     }
 
     public VBox getRoot() {

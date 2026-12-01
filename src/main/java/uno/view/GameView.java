@@ -23,7 +23,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.HashMap;
 import java.util.Map;
-import uno.SoundEffects;
 
 public class GameView {
 
@@ -54,9 +53,7 @@ public class GameView {
     private final List<Button> handButtons = new ArrayList<>();
 
     private boolean playerControlsEnabled = false;
-    private String previousDiscardId;
-    private int previousHandSize = -1;
-    private boolean wasMyTurn;
+
     // Null supports older controllers without playable-card IDs.
     // An empty set means no hand cards are playable.
     private Set<String> playableCardIds;
@@ -576,25 +573,6 @@ public class GameView {
             case WILD -> "Wild";
             case WILD_DRAW_FOUR -> "Wild\n+4";
         };
-    }
-
-    public void updateSoundState(String discardId, int handSize, boolean myTurn) {
-        if (previousDiscardId != null && discardId != null
-                && !previousDiscardId.equals(discardId)) {
-            SoundEffects.play(SoundEffects.Effect.PLAY_CARD);
-        }
-
-        if (previousHandSize >= 0 && handSize > previousHandSize) {
-            SoundEffects.play(SoundEffects.Effect.DRAW_CARD);
-        }
-
-        if (myTurn && !wasMyTurn) {
-            SoundEffects.play(SoundEffects.Effect.YOUR_TURN);
-        }
-
-        previousDiscardId = discardId;
-        previousHandSize = handSize;
-        wasMyTurn = myTurn;
     }
 
     public void setPlayerControlsEnabled(boolean enabled) {

@@ -29,6 +29,7 @@ public class MultiplayerGameController {
     private final LobbyManager lobbyManager;
     private final GameEngine gameEngine;
     private final GameView gameView;
+    private final TurnSounds turnSounds = new TurnSounds();
     private final Map<String, Player> playersById = new HashMap<>();
     private final HostShutdown shutdown;
     private final Runnable returnToLobbyAction;
@@ -607,7 +608,7 @@ public class MultiplayerGameController {
         gameView.setPlayerControlsEnabled(
                 !gameFinished && current == host
         );
-        gameView.updateSoundState(
+        turnSounds.update(
                 gameEngine.getTopDiscardCard().getId(),
                 host.getHandSize(),
                 !gameFinished && current == host

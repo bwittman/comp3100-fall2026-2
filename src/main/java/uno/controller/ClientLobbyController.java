@@ -32,6 +32,7 @@ public class ClientLobbyController {
     private boolean closeConfirmationOpen = false;
 
     private GameView gameView;
+    private TurnSounds turnSounds;
 
     public ClientLobbyController(
             ClientLobbyView view,
@@ -189,7 +190,7 @@ public class ClientLobbyController {
                         ? playerTypes.get(i)
                         : null;
 
-                view.getPlayerList().getChildren().add(
+                view.addPlayerLabel(
                         new Label(describePlayer(playerNames.get(i), type))
                 );
             }
@@ -230,6 +231,7 @@ public class ClientLobbyController {
 
         if (gameView == null) {
             gameView = new GameView();
+            turnSounds = new TurnSounds();
 
             gameView.updateGameInfo(
                     playerName,
@@ -372,7 +374,7 @@ public class ClientLobbyController {
             gameView.updateDrawPileCount(message.getDrawPileSize());
             gameView.setKeepCardAvailable(myTurn && message.canKeepDrawnCard());
             gameView.setPlayerControlsEnabled(myTurn);
-            gameView.updateSoundState(
+            turnSounds.update(
                     message.getTopCard().getId(), hand.size(), myTurn);
 
         } catch (RuntimeException exception) {

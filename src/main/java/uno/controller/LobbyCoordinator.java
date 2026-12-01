@@ -136,8 +136,8 @@ public class LobbyCoordinator {
 
         NetworkResponse update = new NetworkResponse(
                 NetworkResponse.ResponseType.LOBBY_UPDATE,
-                "Players: " + names.size() + "/"
-                        + lobbyManager.getMaxPlayers(),
+                "Connected Players (" + names.size() + "/"
+                        + lobbyManager.getMaxPlayers() + ")",
                 names,
                 types
         );

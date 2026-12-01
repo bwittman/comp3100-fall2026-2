@@ -126,14 +126,14 @@ public class LobbyController {
                 playerRow.getChildren().add(removeButton);
             }
 
-            view.getPlayerList().getChildren().add(playerRow);
+            view.addPlayerRow(playerRow);
         }
 
         int playerCount = lobbyManager.getPlayers().size();
 
         view.getStatusLabel().setText(
-                "Players: " + playerCount + "/"
-                        + lobbyManager.getMaxPlayers());
+                "Connected Players (" + playerCount + "/"
+                        + lobbyManager.getMaxPlayers() + ")");
 
         view.getStartGameButton().setText(
                 "Start Game (" + playerCount + "/"
