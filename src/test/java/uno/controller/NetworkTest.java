@@ -180,6 +180,23 @@ class NetworkTest {
         assertEquals(0, receivedEntry.getCardsLeft());
     }
 
+    /** The filter rejects classes that are not part of the UNO protocol. */
+    @Test
+    void filterRejectsUnknownClasses() {
+        assertThrows(InvalidClassException.class,
+                () -> simulateNetworkTransfer(new java.util.HashMap<String, String>()));
+        assertThrows(InvalidClassException.class,
+                () -> simulateNetworkTransfer(Integer.valueOf(5)));
+        assertThrows(InvalidClassException.class,
+                () -> simulateNetworkTransfer(new java.util.Date()));
+    }
+
+    /** Plain strings still pass the filter (the server tests send them). */
+    @Test
+    void filterAllowsStrings() throws Exception {
+        assertEquals("WELCOME", simulateNetworkTransfer("WELCOME"));
+    }
+
     /**
      * Helper method that simulates sending an object over a socket.
      * It writes the object to a byte array, then reads it back into a new object.
@@ -199,4 +216,4 @@ class NetworkTest {
         objectIn.setObjectInputFilter(NetworkFilters.unoProtocolFilter());
         return objectIn.readObject();
     }
-}
+}

@@ -70,4 +70,4 @@ public class NetworkResponse implements Serializable {
     public List<String> getLobbyPlayerTypes() {
         return lobbyPlayerTypes;
     }
-}
+}

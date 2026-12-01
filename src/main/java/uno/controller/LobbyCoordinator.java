@@ -96,7 +96,7 @@ public class LobbyCoordinator {
                             System.out.println(
                                     "Could not confirm join for client "
                                             + clientId + ": "
-                                            + exception.getMessage());
+                                            + exception);
                         }
 
                         broadcastLobbyUpdate();
@@ -211,7 +211,7 @@ public class LobbyCoordinator {
         } catch (IOException exception) {
             System.out.println(
                     "Could not send message to client "
-                            + clientId + ": " + exception.getMessage());
+                            + clientId + ": " + exception);
         }
     }
 
@@ -259,4 +259,4 @@ public class LobbyCoordinator {
             broadcastLobbyUpdate();
         }
     }
-}
+}

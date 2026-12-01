@@ -100,4 +100,4 @@ public class HostGameView {
     public Button getCancelButton() {
         return cancelButton;
     }
-}
+}

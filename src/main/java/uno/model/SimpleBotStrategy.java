@@ -73,4 +73,4 @@ public class SimpleBotStrategy implements BotStrategy {
 
         return bestColor;
     }
-}
+}

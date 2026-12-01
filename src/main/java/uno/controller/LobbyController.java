@@ -259,4 +259,4 @@ public class LobbyController {
         alert.setContentText(message);
         alert.showAndWait();
     }
-}
+}

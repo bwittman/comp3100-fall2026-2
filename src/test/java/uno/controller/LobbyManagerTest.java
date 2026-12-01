@@ -149,4 +149,4 @@ class LobbyManagerTest {
         assertFalse(lobby.removeAI("AI 9"));
         assertEquals(2, lobby.getPlayers().size());
     }
-}
+}

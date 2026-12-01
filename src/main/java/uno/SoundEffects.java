@@ -54,7 +54,7 @@ public final class SoundEffects {
                 clip.close();
             }
             System.err.println("Could not load " + effect.fileName
-                    + ": " + exception.getMessage());
+                    + ": " + exception);
         }
     }
 
@@ -73,4 +73,4 @@ public final class SoundEffects {
         }
         CLIPS.clear();
     }
-}
+}

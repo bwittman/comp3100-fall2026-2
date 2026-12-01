@@ -148,7 +148,7 @@ final class HostShutdown {
         } catch (IOException exception) {
             System.err.println(
                     "Could not stop the server: "
-                            + exception.getMessage()
+                            + exception
             );
         }
     }

@@ -86,4 +86,4 @@ public class PlayerAction implements Serializable {
     public String getChosenColor() {
         return chosenColor;
     }
-}
+}

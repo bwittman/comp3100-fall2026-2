@@ -1,0 +1,15 @@
+# Store every text file with LF line endings, whatever the OS.
+# Without this, Windows checkouts with core.autocrlf committed CRLF
+# files and every diff showed whole files as changed.
+* text=auto eol=lf
+
+# Binary assets: never touch line endings.
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.wav  binary
+*.mp3  binary
+*.pdf  binary
+*.docx binary
+*.jar  binary

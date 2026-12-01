@@ -121,4 +121,4 @@ class GameStateBuilderTest {
                 .buildForClients(notStarted, Set.of(), false, null, null)
                 .isEmpty());
     }
-}
+}

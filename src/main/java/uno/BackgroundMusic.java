@@ -66,7 +66,7 @@ final class BackgroundMusic {
         } catch (IOException | UnsupportedAudioFileException |
                  LineUnavailableException | IllegalArgumentException exception) {
             stop();
-            System.err.println("Could not play music: " + exception.getMessage());
+            System.err.println("Could not play music: " + exception);
         }
     }
 

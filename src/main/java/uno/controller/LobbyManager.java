@@ -203,4 +203,4 @@ public class LobbyManager {
         return players.stream().anyMatch(player ->
                 player.getName().equalsIgnoreCase(normalizedName));
     }
-}
+}

@@ -182,7 +182,7 @@ public class MultiplayerGameController {
             } catch (IOException exception) {
                 System.err.println(
                         "Could not reject late joiner " + clientId + ": "
-                                + exception.getMessage());
+                                + exception);
             }
             return;
         }
@@ -272,7 +272,7 @@ public class MultiplayerGameController {
             System.err.println(
                     "Could not confirm return to lobby for client "
                             + clientId + ": "
-                            + exception.getMessage()
+                            + exception
             );
         }
 
@@ -631,7 +631,7 @@ public class MultiplayerGameController {
                 System.err.println(
                         "Could not send game state to client "
                                 + entry.getKey() + ": "
-                                + exception.getMessage());
+                                + exception);
             }
         }
     }
@@ -730,7 +730,7 @@ public class MultiplayerGameController {
             );
         } catch (IOException exception) {
             System.err.println(
-                    "Could not send error: " + exception.getMessage());
+                    "Could not send error: " + exception);
         }
     }
 
@@ -743,4 +743,4 @@ public class MultiplayerGameController {
             alert.showAndWait();
         });
     }
-}
+}

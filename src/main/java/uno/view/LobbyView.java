@@ -193,4 +193,4 @@ public class LobbyView {
     public Button getCancelButton() {
         return cancelButton;
     }
-}
+}

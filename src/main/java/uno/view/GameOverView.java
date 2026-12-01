@@ -157,7 +157,9 @@ public class GameOverView {
         );
         bottomBar.setAlignment(Pos.CENTER);
         bottomBar.getStyleClass().add("results-bottom-bar");
-        bottomBar.getChildren().add(1, NavButtons.music());
+
+        // Music sits on the right, next to Return to Lobby, as in the lobbies.
+        bottomBar.getChildren().add(2, NavButtons.music());
 
         layout.setBottom(bottomBar);
     }
@@ -223,4 +225,4 @@ public class GameOverView {
             return cardsLeft;
         }
     }
-}
+}

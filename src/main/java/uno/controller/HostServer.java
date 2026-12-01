@@ -121,7 +121,7 @@ public class HostServer {
                 } catch (IOException exception) {
                     if (running && !listeningSocket.isClosed()) {
                         System.out.println(
-                                "Server error: " + exception.getMessage());
+                                "Server error: " + exception);
                     }
                 }
             }
@@ -159,7 +159,7 @@ public class HostServer {
             if (running) {
                 System.out.println(
                         "Could not deliver lobby rejection: "
-                                + exception.getMessage());
+                                + exception);
             }
 
         } finally {
@@ -215,7 +215,7 @@ public class HostServer {
                         System.out.println(
                                 "Message handling error for client "
                                         + clientId + ": "
-                                        + exception.getMessage());
+                                        + exception);
                     }
                 }
             }
@@ -230,7 +230,7 @@ public class HostServer {
             if (running) {
                 System.out.println(
                         "Client " + clientId + " error: "
-                                + exception.getMessage());
+                                + exception);
             }
 
         } finally {
@@ -268,7 +268,7 @@ public class HostServer {
                         System.out.println(
                                 "Disconnect handler error for client "
                                         + clientId + ": "
-                                        + exception.getMessage());
+                                        + exception);
                     }
                 }
             }
@@ -313,7 +313,7 @@ public class HostServer {
                 System.out.println(
                         "Could not send to client "
                                 + client.getClientId() + ": "
-                                + exception.getMessage());
+                                + exception);
             }
         }
     }

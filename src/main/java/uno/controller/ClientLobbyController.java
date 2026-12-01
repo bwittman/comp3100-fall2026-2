@@ -13,6 +13,7 @@ import javafx.scene.control.Label;
 import javafx.stage.Stage;
 
 import java.io.IOException;
+import java.io.InvalidClassException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -64,11 +65,24 @@ public class ClientLobbyController {
                 Object message = connection.receive();
                 Platform.runLater(() -> handleMessage(message));
             }
+        } catch (InvalidClassException exception) {
+            // The host sent a message this build cannot read: it runs a
+            // different version of UNO (changed message classes), or sent
+            // a class the network filter does not allow.
+            if (active) {
+                System.err.println(
+                        "ERROR: Incompatible message from the UNO host: "
+                                + exception);
+                Platform.runLater(() -> handleConnectionLost(
+                        "The host is running a different version of UNO. "
+                                + "Everyone must use the same build."
+                ));
+            }
         } catch (IOException | ClassNotFoundException exception) {
             // Leaving intentionally should not report a lost connection.
             if (active) {
                 System.err.println("ERROR: Lost connection to the UNO host: "
-                        + exception.getMessage());
+                        + exception);
                 Platform.runLater(this::handleConnectionLost);
             }
         }
@@ -297,7 +311,7 @@ public class ClientLobbyController {
             connection.send(message);
         } catch (IOException exception) {
             System.err.println("Could not send gameplay request: "
-                    + exception.getMessage());
+                    + exception);
 
             showError(
                     "Could not send your move to the host. "
@@ -363,7 +377,7 @@ public class ClientLobbyController {
 
         } catch (RuntimeException exception) {
             System.err.println("Could not display game state: "
-                    + exception.getMessage());
+                    + exception);
 
             showError(
                     "Could not display the game state: "
@@ -433,7 +447,7 @@ public class ClientLobbyController {
         } catch (IOException exception) {
             System.err.println(
                     "Could not send return-to-lobby request: "
-                            + exception.getMessage()
+                            + exception
             );
 
             handleConnectionLost();
@@ -459,6 +473,15 @@ public class ClientLobbyController {
     }
 
     private void handleConnectionLost() {
+        handleConnectionLost("The connection to the host was lost.");
+    }
+
+    /**
+     * Tells the player why the connection ended, then returns to the menu.
+     *
+     * @param reason the first sentence of the message shown to the player
+     */
+    private void handleConnectionLost(String reason) {
         if (!active) {
             return;
         }
@@ -470,8 +493,7 @@ public class ClientLobbyController {
         alert.setTitle("UNO");
         alert.setHeaderText("Connection Lost");
         alert.setContentText(
-                "The connection to the host was lost. "
-                        + "You will return to the main menu."
+                reason + " You will return to the main menu."
         );
         alert.showAndWait();
 
@@ -535,7 +557,7 @@ public class ClientLobbyController {
             connection.close();
         } catch (IOException exception) {
             System.err.println("Could not close the client connection: "
-                    + exception.getMessage());
+                    + exception);
         }
 
         Platform.exit();
@@ -550,7 +572,7 @@ public class ClientLobbyController {
             connection.close();
         } catch (IOException exception) {
             System.err.println("Could not close the client connection: "
-                    + exception.getMessage());
+                    + exception);
         }
 
         MainMenuView mainMenuView = new MainMenuView();
@@ -599,4 +621,4 @@ public class ClientLobbyController {
 
         stage.getScene().setRoot(resultsView.getRoot());
     }
-}
+}

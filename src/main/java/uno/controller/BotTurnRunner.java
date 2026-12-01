@@ -32,7 +32,7 @@ final class BotTurnRunner {
             strategy.takeTurn(gameEngine, bot);
         } catch (RuntimeException exception) {
             System.err.println(
-                    "Bot turn failed: " + exception.getMessage());
+                    "Bot turn failed: " + exception);
             gameEngine.nextTurn();
         }
 

@@ -26,7 +26,9 @@ Multiplayer UNO for 2 to 6 players over a local network, written in Java 17 with
 
 1. **Host:** Host Game, enter a name and the maximum players (2 to 6), click Create. Give the other players the Host IP shown at the top of the lobby. Add AI players if wanted, then click Start Game (needs at least 2 players).
 2. **Join:** Join Game, enter a name and the host's IP (`localhost` if the host is on the same computer), click Connect, then wait for the host to start.
-3. Press **[?] Rules** at any time for the rules.
+3. Press **Rules** on the main menu or during a match to see the rules.
+
+Everyone must run the same build. Players on an older or newer version can join the lobby but are disconnected when the match starts, with a message saying the host runs a different version.
 
 ## Project layout
 
@@ -34,4 +36,4 @@ Multiplayer UNO for 2 to 6 players over a local network, written in Java 17 with
 - `src/main/java/uno/controller` – screen controllers and the networking (host server, client connection, messages)
 - `src/main/java/uno/view` – JavaFX screens (layout only; no event handlers)
 - `src/test/java` – JUnit 5 tests
-- `docs/` – requirements, design and user manual
+- `docs/` – requirements, design, project reports, code review logs and timeline

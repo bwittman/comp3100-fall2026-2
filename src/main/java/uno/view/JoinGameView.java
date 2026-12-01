@@ -126,4 +126,4 @@ public class JoinGameView {
     public Label getStatusLabel() {
         return statusLabel;
     }
-}
+}

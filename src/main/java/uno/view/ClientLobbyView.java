@@ -149,4 +149,4 @@ public class ClientLobbyView {
     public Button getLeaveButton() {
         return leaveButton;
     }
-}
+}
