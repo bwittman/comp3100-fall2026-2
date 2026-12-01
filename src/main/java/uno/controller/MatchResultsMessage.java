@@ -15,25 +15,18 @@ public class MatchResultsMessage implements Serializable {
     private static final long serialVersionUID = 1L;
 
     private final String winnerName;
-    private final String winnerType;
     private final List<Entry> entries;
 
     public MatchResultsMessage(
             String winnerName,
-            String winnerType,
             List<Entry> entries) {
 
         this.winnerName = winnerName;
-        this.winnerType = winnerType;
         this.entries = new ArrayList<>(entries);
     }
 
     public String getWinnerName() {
         return winnerName;
-    }
-
-    public String getWinnerType() {
-        return winnerType;
     }
 
     public List<Entry> getEntries() {

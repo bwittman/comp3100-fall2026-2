@@ -150,6 +150,19 @@ public class ClientLobbyController {
         returnToMenu();
     }
 
+    /** Adds (You), (Host), (AI) or (Human) after a lobby player's name. */
+    private String describePlayer(String name, String type) {
+        if (name.equalsIgnoreCase(playerName)) {
+            return name + " (You)";
+        }
+
+        if ("Host".equals(type) || "AI".equals(type) || "Human".equals(type)) {
+            return name + " (" + type + ")";
+        }
+
+        return name;
+    }
+
     private void updateLobby(NetworkResponse message) {
         view.getPlayerList().getChildren().clear();
 
@@ -158,25 +171,13 @@ public class ClientLobbyController {
 
         if (playerNames != null) {
             for (int i = 0; i < playerNames.size(); i++) {
-                String name = playerNames.get(i);
-                String description = name;
+                String type = playerTypes != null && i < playerTypes.size()
+                        ? playerTypes.get(i)
+                        : null;
 
-                if (name.equalsIgnoreCase(playerName)) {
-                    description += " (You)";
-                } else if (playerTypes != null && i < playerTypes.size()) {
-                    String type = playerTypes.get(i);
-
-                    if ("Host".equals(type)) {
-                        description += " (Host)";
-                    } else if ("AI".equals(type)) {
-                        description += " (AI)";
-                    } else if ("Human".equals(type)) {
-                        description += " (Human)";
-                    }
-                }
-
-                Label playerLabel = new Label(description);
-                view.getPlayerList().getChildren().add(playerLabel);
+                view.getPlayerList().getChildren().add(
+                        new Label(describePlayer(playerNames.get(i), type))
+                );
             }
         }
 
@@ -585,7 +586,6 @@ public class ClientLobbyController {
 
         resultsView.setResults(
                 message.getWinnerName(),
-                message.getWinnerType(),
                 entries
         );
 

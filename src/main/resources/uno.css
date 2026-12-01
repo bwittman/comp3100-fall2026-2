@@ -57,8 +57,9 @@
 /* Text-only buttons in the corners: back, rules, music. */
 .nav-button {
     -fx-background-color: transparent;
-    -fx-border-color: #FFC63A;
-    -fx-border-width: 1px;
+    /* Same blue border as Draw Card and the other buttons. */
+    -fx-border-color: #3A3E70;
+    -fx-border-width: 1.5px;
     -fx-text-fill: #B9BCE6;
     -fx-font-size: 15px;
     -fx-padding: 6px 14px;
@@ -66,7 +67,8 @@
 }
 
 .help-icon {
-    -fx-text-fill: #FFC63A;
+    /* Same color as the music and back icons. */
+    -fx-text-fill: #B9BCE6;
     -fx-font-weight: bold;
 }
 

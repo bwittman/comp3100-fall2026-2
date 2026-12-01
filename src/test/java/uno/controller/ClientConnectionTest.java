@@ -19,7 +19,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests client connections, messages, and disconnections.
+ *
+ * <p>Connections are closed in the cleanup method after each test, and the
+ * short sleep loops wait for the server to register clients, so the
+ * resource and busy-wait warnings are suppressed on purpose.
  */
+@SuppressWarnings({"resource", "BusyWait"})
 class ClientConnectionTest {
 
     private HostServer server;

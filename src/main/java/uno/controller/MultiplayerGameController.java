@@ -688,14 +688,9 @@ public class MultiplayerGameController {
             );
         }
 
-        String winnerType = botIds.contains(winner.getId())
-                ? "AI"
-                : "Human";
-
         hostServer.broadcast(
                 new MatchResultsMessage(
                         winner.getName(),
-                        winnerType,
                         networkEntries
                 )
         );
@@ -704,7 +699,6 @@ public class MultiplayerGameController {
 
         resultsView.setResults(
                 winner.getName(),
-                winnerType,
                 viewEntries
         );
 

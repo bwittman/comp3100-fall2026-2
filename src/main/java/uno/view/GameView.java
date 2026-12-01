@@ -186,23 +186,8 @@ public class GameView {
         handCards.setMinWidth(Region.USE_PREF_SIZE);
         handCards.getStyleClass().add("game-hand-cards");
 
-        ScrollPane handScroll = new ScrollPane(handCards);
-        handScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
-        handScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-        handScroll.setFitToWidth(true);
-        handScroll.setFitToHeight(true);
-
-        // Reserve enough space for the complete cards and scrollbar.
-        handScroll.setMinHeight(165);
-        handScroll.setPrefHeight(165);
-        handScroll.setMaxHeight(165);
-        handScroll.setMinWidth(0);
-        handScroll.setPrefWidth(0);
-        handScroll.setMaxWidth(Double.MAX_VALUE);
-        handScroll.getStyleClass().add("hand-scroll");
-
         VBox handArea = new VBox(
-                10, handLabel, handScroll
+                10, handLabel, createHandScroll(handCards)
         );
         handArea.setMinWidth(0);
         handArea.setMaxWidth(Double.MAX_VALUE);
@@ -237,6 +222,25 @@ public class GameView {
         VBox.setVgrow(contentScroll, Priority.ALWAYS);
 
         root.getChildren().addAll(topRow, contentScroll);
+    }
+
+    /** Scrolls the hand sideways when it holds more cards than fit. */
+    private ScrollPane createHandScroll(HBox cards) {
+        ScrollPane handScroll = new ScrollPane(cards);
+        handScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        handScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        handScroll.setFitToWidth(true);
+        handScroll.setFitToHeight(true);
+
+        // Reserve enough space for the complete cards and scrollbar.
+        handScroll.setMinHeight(165);
+        handScroll.setPrefHeight(165);
+        handScroll.setMaxHeight(165);
+        handScroll.setMinWidth(0);
+        handScroll.setPrefWidth(0);
+        handScroll.setMaxWidth(Double.MAX_VALUE);
+        handScroll.getStyleClass().add("hand-scroll");
+        return handScroll;
     }
 
     public VBox getRoot() {

@@ -167,12 +167,9 @@ public class GameOverView {
      */
     public void setResults(
             String winnerName,
-            String winnerType,
             List<ResultEntry> entries) {
 
-        winnerLabel.setText(
-                "Winner: " + winnerName + " (" + winnerType + ")!"
-        );
+        winnerLabel.setText("Winner: " + winnerName + "!");
         resultsTable.getItems().setAll(entries);
     }
 

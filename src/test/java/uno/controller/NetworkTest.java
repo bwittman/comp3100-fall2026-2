@@ -123,7 +123,7 @@ class NetworkTest {
     @Test
     void matchResultsUnmodifiableEntries() {
         MatchResultsMessage.Entry entry = new MatchResultsMessage.Entry(1, "A", "AI", 0);
-        MatchResultsMessage message = new MatchResultsMessage("A", "AI", List.of(entry));
+        MatchResultsMessage message = new MatchResultsMessage("A", List.of(entry));
 
         assertThrows(UnsupportedOperationException.class, () ->
                 message.getEntries().add(new MatchResultsMessage.Entry(2, "B", "Human", 5)));
@@ -166,7 +166,7 @@ class NetworkTest {
     @Test
     void testMatchResultsSerialization() throws Exception {
         MatchResultsMessage.Entry entry = new MatchResultsMessage.Entry(1, "Hussein", "Human", 0);
-        MatchResultsMessage original = new MatchResultsMessage("Hussein", "Human", List.of(entry));
+        MatchResultsMessage original = new MatchResultsMessage("Hussein", List.of(entry));
 
         MatchResultsMessage received = (MatchResultsMessage) simulateNetworkTransfer(original);
 
