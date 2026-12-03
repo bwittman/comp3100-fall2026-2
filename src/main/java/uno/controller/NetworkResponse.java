@@ -5,6 +5,10 @@ import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * A message from the host about the lobby or session: join answers,
+ * lobby updates, start, return to lobby, errors and shutdown.
+ */
 public class NetworkResponse implements Serializable {
 
     @Serial

@@ -15,6 +15,10 @@ import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Tests the host's connection to one client: its ID and socket,
+ * sending, receiving and closing.
+ */
 class ClientHandlerTest {
 
     private ServerSocket serverSocket;

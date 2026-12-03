@@ -4,6 +4,7 @@ import java.io.Serial;
 import java.io.Serializable;
 import uno.model.Card;
 
+/** A request from a client to the host, built with the static factory methods. */
 public class PlayerAction implements Serializable {
 
     @Serial
@@ -35,6 +36,7 @@ public class PlayerAction implements Serializable {
         );
     }
 
+    /** @param chosenColor the color for a Wild card, or null for any other card */
     public static PlayerAction playCard(
             String cardId,
             Card.Color chosenColor) {

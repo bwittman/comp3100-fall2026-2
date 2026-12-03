@@ -7,6 +7,10 @@ import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.net.SocketTimeoutException;
 
+/**
+ * The client's connection to the host. Sends player actions and
+ * receives lobby updates, game states and results.
+ */
 public class ClientConnection implements AutoCloseable {
 
     private static final int CONNECT_TIMEOUT_MS = 5000;
@@ -16,6 +20,10 @@ public class ClientConnection implements AutoCloseable {
     private final ObjectOutputStream output;
     private final ObjectInputStream input;
 
+    /**
+     * Connects to the host. The read timeout only covers joining;
+     * receive() removes it once the host accepts the player.
+     */
     public ClientConnection(String host, int port) throws IOException {
         socket = new Socket();
 
@@ -28,6 +36,9 @@ public class ClientConnection implements AutoCloseable {
             // Limit waiting during the handshake and join response.
             socket.setSoTimeout(JOIN_TIMEOUT_MS);
 
+            // Create and flush the output stream first. Each side's input stream
+            // waits for the other side's header, so creating the inputs first
+            // would block both sides.
             output = new ObjectOutputStream(socket.getOutputStream());
             output.flush();
 
@@ -55,12 +66,17 @@ public class ClientConnection implements AutoCloseable {
         }
     }
 
+    /**
+     * Sends one message. reset() makes the stream send changed objects in
+     * full instead of a reference to the copy it sent earlier.
+     */
     public synchronized void send(Object message) throws IOException {
         output.reset();
         output.writeObject(message);
         output.flush();
     }
 
+    /** Waits for the next message from the host. */
     public Object receive()
             throws IOException, ClassNotFoundException {
 

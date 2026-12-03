@@ -11,6 +11,8 @@ import java.util.List;
 
 public class Deck {
     private final List<Card> cards;
+
+    //build a full 108 card deck and shuffle it
     public Deck() {
         cards = new ArrayList<>();
         createDeck();

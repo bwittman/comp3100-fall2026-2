@@ -38,6 +38,10 @@ public class GameStateMessage implements Serializable {
     private final List<String> playableCardIds;
     private final boolean canKeepDrawnCard;
 
+    /**
+     * Builds the message for one client (see GameStateBuilder).
+     * A negative turn direction is stored as -1, anything else as 1.
+     */
     public GameStateMessage(
             String targetPlayerId,
             String targetPlayerName,

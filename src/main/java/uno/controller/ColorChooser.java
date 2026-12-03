@@ -45,11 +45,14 @@ final class ColorChooser {
 
         dialog.getDialogPane().setContent(colors);
         dialog.getDialogPane().getButtonTypes().add(ButtonType.CANCEL);
+
+        // Only the color buttons set a result; Cancel or closing returns null.
         dialog.setResultConverter(button -> null);
 
         return dialog.showAndWait().orElse(null);
     }
 
+    /** A button that closes the dialog with its color as the result. */
     private static Button createColorButton(
             Dialog<Card.Color> dialog,
             Card.Color color) {

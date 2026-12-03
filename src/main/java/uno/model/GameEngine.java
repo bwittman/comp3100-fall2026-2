@@ -3,6 +3,10 @@ package uno.model;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Holds one UNO match and applies the rules: dealing, turn order,
+ * drawing, playing cards and card effects.
+ */
 public class GameEngine {
 
     private final Deck deck;
@@ -25,6 +29,7 @@ public class GameEngine {
         turnDirection = 1;
     }
 
+    /** Deals 7 cards to each player and turns over the first discard. */
     public void startGame() {
         if (players.size() < 2) {
             throw new IllegalStateException(
@@ -36,6 +41,7 @@ public class GameEngine {
         startDiscardPile();
     }
 
+    /** Players take turns in the order they are added. */
     public void addPlayer(Player player) {
         if (player == null) {
             throw new IllegalArgumentException(
@@ -50,6 +56,7 @@ public class GameEngine {
         return players;
     }
 
+    /** Deals 7 cards to every player. */
     private void dealStartingHands() {
         for (Player player : players) {
             for (int i = 0; i < 7; i++) {
@@ -66,6 +73,10 @@ public class GameEngine {
         }
     }
 
+    /**
+     * Turns over the first discard. Action and Wild cards come after NINE
+     * in Card.Type, so they are put back until a number card turns up.
+     */
     private void startDiscardPile() {
         Card firstCard = drawFromDeck();
 
@@ -109,6 +120,7 @@ public class GameEngine {
         return players.get(currentPlayerIndex);
     }
 
+    /** The current player draws one card. Throws if both piles are empty. */
     public Card drawCard() {
         Player currentPlayer = getCurrentPlayer();
 
@@ -130,6 +142,10 @@ public class GameEngine {
         return card;
     }
 
+    /**
+     * Draws from the deck, refilling it from the discards when empty.
+     * Returns null if no cards are left anywhere.
+     */
     private Card drawFromDeck() {
         if (deck.size() == 0) {
             recycleDiscardPile();
@@ -142,6 +158,7 @@ public class GameEngine {
         return deck.draw();
     }
 
+    /** Moves to the next player in the current direction. */
     public void nextTurn() {
         if (players.isEmpty()) {
             return;
@@ -164,6 +181,7 @@ public class GameEngine {
         return turnDirection;
     }
 
+    /** Checks a card in the current hand against the top card and active color. */
     public boolean canPlayCard(Card card) {
         Player currentPlayer = getCurrentPlayer();
         Card topCard = getTopDiscardCard();
@@ -189,6 +207,10 @@ public class GameEngine {
         );
     }
 
+    /**
+     * Moves a card from the current player's hand to the discard pile.
+     * The card's effect is applied separately by completeTurn.
+     */
     public boolean playCard(Card card) {
         if (!canPlayCard(card)) {
             return false;
@@ -217,6 +239,7 @@ public class GameEngine {
         drawPenaltyCards(4);
     }
 
+    /** The current player draws up to count cards, fewer if both piles run out. */
     private void drawPenaltyCards(int count) {
         int cardsDrawn = 0;
         boolean cardsAvailable = true;
@@ -238,6 +261,7 @@ public class GameEngine {
         }
     }
 
+    /** Sets the active color after a Wild card. */
     public void chooseColor(Card.Color color) {
         if (color == null || color == Card.Color.WILD) {
             throw new IllegalArgumentException(
@@ -252,6 +276,7 @@ public class GameEngine {
         return currentColor;
     }
 
+    /** Shuffles every discard except the top card back into the deck. */
     private void recycleDiscardPile() {
         if (discardPile.size() <= 1) {
             return;
@@ -269,6 +294,10 @@ public class GameEngine {
         deck.addCards(recycledCards);
     }
 
+    /**
+     * Applies the played card's effect and moves the turn on. Skip effects
+     * call nextTurn twice; penalty cards go to the player in between.
+     */
     public void completeTurn(Card card) {
         if (card == null || players.isEmpty()) {
             return;
@@ -308,6 +337,7 @@ public class GameEngine {
         }
     }
 
+    /** Returns the first player with no cards left, or null. */
     public Player getWinner() {
         for (Player player : players) {
             if (player.getHandSize() == 0) {

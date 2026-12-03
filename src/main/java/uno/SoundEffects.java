@@ -10,6 +10,7 @@ import javax.sound.sampled.Clip;
 import javax.sound.sampled.LineUnavailableException;
 import javax.sound.sampled.UnsupportedAudioFileException;
 
+/** Short sound effects, loaded once at startup and replayed on demand. */
 public final class SoundEffects {
     public enum Effect {
         BUTTON_CLICK("button_click.wav"),
@@ -29,6 +30,10 @@ public final class SoundEffects {
     private SoundEffects() {
     }
 
+    /**
+     * Loads every effect. A missing or broken file is skipped,
+     * so the game still runs without that sound.
+     */
     static void load() {
         for (Effect effect : Effect.values()) {
             URL resource = SoundEffects.class.getResource("/audio/" + effect.fileName);
@@ -58,6 +63,7 @@ public final class SoundEffects {
         }
     }
 
+    /** Plays an effect from the start, even if it is already playing. */
     public static void play(Effect effect) {
         Clip clip = CLIPS.get(effect);
         if (clip != null) {
@@ -67,6 +73,7 @@ public final class SoundEffects {
         }
     }
 
+    /** Releases all clips when the program closes. */
     static void close() {
         for (Clip clip : CLIPS.values()) {
             clip.close();

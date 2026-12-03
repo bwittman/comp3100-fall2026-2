@@ -7,8 +7,8 @@ import javafx.scene.layout.Region;
 
 /**
  * Builds the small text buttons in the corners of each screen: back,
- * rules and music. Views only build them; controllers (and Main, for
- * music) decide what they do.
+ * rules and music. Views only build them; controllers (and
+ * SoundController, for music) decide what they do.
  */
 final class NavButtons {
 
@@ -27,7 +27,7 @@ final class NavButtons {
         return create("Rules", mark);
     }
 
-    /** The music on/off button. Main finds it by its ID. */
+    /** The music on/off button. SoundController finds it by its ID. */
     static Button music() {
         Button button = create("Music on", icon("music-icon"));
         button.setId("music-button");

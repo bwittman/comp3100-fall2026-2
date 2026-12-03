@@ -15,6 +15,7 @@ public class Player {
     private String name;
     private final List<Card> hand;
 
+    //new player with an empty hand
     public Player(String id, String name) {
         this.id = id;
         this.name = name;

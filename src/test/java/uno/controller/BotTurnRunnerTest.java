@@ -32,6 +32,7 @@ class BotTurnRunnerTest {
         engine.startGame();
     }
 
+    /** A card in the active color, so it can always be played. */
     private Card playable() {
         return new Card(engine.getCurrentColor(), Card.Type.ZERO);
     }
@@ -93,6 +94,7 @@ class BotTurnRunnerTest {
         assertSame(other, engine.getCurrentPlayer());
     }
 
+    /** RED becomes Red, as in the action messages. */
     private String capitalized(Card.Color color) {
         String name = color.name();
         return name.charAt(0) + name.substring(1).toLowerCase();

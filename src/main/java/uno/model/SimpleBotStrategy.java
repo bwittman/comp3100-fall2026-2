@@ -8,6 +8,7 @@ package uno.model;
  */
 public class SimpleBotStrategy implements BotStrategy {
 
+    /** Plays the first legal card, or draws one and plays it if it fits. */
     @Override
     public void takeTurn(GameEngine game, Player bot) {
         // Only act during the bot's turn in an active game.

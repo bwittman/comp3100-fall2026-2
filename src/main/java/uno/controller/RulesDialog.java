@@ -42,6 +42,7 @@ final class RulesDialog {
     private RulesDialog() {
     }
 
+    /** Shows the rules in a dialog styled like the rest of the game. */
     static void show(Stage owner) {
         VBox content = new VBox(10);
 

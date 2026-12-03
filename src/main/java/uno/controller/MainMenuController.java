@@ -6,6 +6,7 @@ import uno.view.HostGameView;
 import uno.view.JoinGameView;
 import uno.view.MainMenuView;
 
+/** Controls the main menu: Host Game, Join Game and Rules. */
 public class MainMenuController {
 
     private final MainMenuView view;
@@ -26,12 +27,14 @@ public class MainMenuController {
         );
     }
 
+    /** Opens the host setup screen. */
     private void openHostGame() {
         HostGameView hostGameView = new HostGameView();
         new HostGameController(hostGameView, stage);
         stage.getScene().setRoot(hostGameView.getRoot());
     }
 
+    /** Opens the join screen. */
     private void openJoinGame() {
         JoinGameView joinView = new JoinGameView();
         new JoinGameController(joinView, stage);

@@ -37,6 +37,7 @@ class GameStateBuilderTest {
         engine.startGame();
     }
 
+    /** Builds the client states with a fixed last action and no drawn card. */
     private Map<Integer, GameStateMessage> build(Set<String> botIds) {
         return GameStateBuilder.buildForClients(
                 engine, botIds, false, "Abiral played 7 - Blue", null);

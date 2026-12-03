@@ -9,6 +9,10 @@ import javafx.scene.layout.Priority;
 import javafx.stage.Stage;
 import uno.view.LobbyView;
 
+/**
+ * Controls the host's lobby: adding and removing players,
+ * starting the game and closing the session.
+ */
 public class LobbyController {
 
     private final LobbyView view;
@@ -31,6 +35,7 @@ public class LobbyController {
         this.lobbyManager = lobbyManager;
         this.lobbyCoordinator = lobbyCoordinator;
 
+        // No match is running yet, so shutting down only disables the lobby.
         this.shutdown = new HostShutdown(
                 stage,
                 hostServer,
@@ -41,7 +46,7 @@ public class LobbyController {
         setupButtonActions();
         refreshLobby();
     }
-
+    /** Connects the Add AI, Start Game and Main Menu buttons. */
     private void setupButtonActions() {
         view.getAddAIButton().setOnAction(event -> addAIPlayer());
         view.getStartGameButton().setOnAction(event -> startGame());
@@ -244,6 +249,7 @@ public class LobbyController {
         shutdown.confirmAndEnd();
     }
 
+    /** Tells the host the lobby is already full. */
     private void showLobbyFullMessage() {
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
         alert.setTitle("UNO Lobby");

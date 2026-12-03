@@ -15,8 +15,11 @@ public class SoundController {
 
     private final BackgroundMusic music = new BackgroundMusic();
 
+    /** Adds the click sound and the music handling to the window's scene. */
     public SoundController(Scene scene) {
         scene.addEventFilter(ActionEvent.ACTION, event -> {
+
+            // Cards and the Draw button have their own sounds (see TurnSounds).
             if (event.getTarget() instanceof Button button
                     && !button.getStyleClass().contains("uno-card")
                     && !button.getStyleClass().contains("gameplay-button")) {
@@ -24,12 +27,15 @@ public class SoundController {
             }
         });
 
+        // Changing screens swaps the scene's root, so watch it to switch the
+        // music and connect the new screen's Music button.
         scene.rootProperty().addListener(
                 (observable, oldRoot, newRoot) -> updateScreen(newRoot)
         );
         updateScreen(scene.getRoot());
     }
 
+    /** Plays the right music for a new screen and connects its Music button. */
     private void updateScreen(Parent root) {
         music.updateFor(root);
 

@@ -52,6 +52,7 @@ public final class NetworkFilters {
     private NetworkFilters() {
     }
 
+    /** The filter set on every input stream, on both the host and the clients. */
     public static ObjectInputFilter unoProtocolFilter() {
         return info -> {
             if (info.depth() > MAX_DEPTH

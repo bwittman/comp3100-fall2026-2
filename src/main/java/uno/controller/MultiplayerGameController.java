@@ -22,6 +22,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+/**
+ * Runs a match on the host. The host's GameEngine is the only real copy
+ * of the game: clients send requests, and after every change the host
+ * redraws its own screen and sends each client a new state.
+ */
 public class MultiplayerGameController {
 
     private final Stage stage;
@@ -48,6 +53,7 @@ public class MultiplayerGameController {
     // Pressing Draw again keeps it and passes.
     private Card drawnCard = null;
 
+    /** Creates the players, deals, and shows the first turn to everyone. */
     public MultiplayerGameController(
             Stage stage,
             LobbyManager lobbyManager,
@@ -124,6 +130,11 @@ public class MultiplayerGameController {
         }
     }
 
+    /**
+     * Creates a Player for each lobby member. IDs are "host",
+     * "client-<clientId>" or "ai-<name>"; the client ID links a
+     * player to its connection.
+     */
     private void initializePlayers() {
         for (LobbyPlayer lobbyPlayer : lobbyManager.getPlayers()) {
             String playerId;
@@ -317,6 +328,7 @@ public class MultiplayerGameController {
         });
     }
 
+    /** Ends the match and cancels any pending AI turn. */
     private void stopGame() {
         gameFinished = true;
         botDelay.stop();
@@ -356,6 +368,11 @@ public class MultiplayerGameController {
         scheduleBotTurnIfNeeded();
     }
 
+    /**
+     * Checks and plays a card for any player (host, client or AI), then
+     * applies its effect. A rule problem is thrown as an exception whose
+     * message is shown to the player.
+     */
     private synchronized void playCard(
             Player player,
             String cardId,
@@ -448,6 +465,10 @@ public class MultiplayerGameController {
         scheduleBotTurnIfNeeded();
     }
 
+    /**
+     * Draw button. The first press draws a card; if it can be played, the
+     * player may play it or press again (Keep Card) to pass.
+     */
     private synchronized void drawForCurrentPlayer() {
         if (gameFinished) {
             return;
@@ -493,6 +514,7 @@ public class MultiplayerGameController {
         scheduleBotTurnIfNeeded();
     }
 
+    /** Starts the AI delay if the next player is an AI. */
     private void scheduleBotTurnIfNeeded() {
         if (gameFinished) {
             return;
@@ -554,6 +576,7 @@ public class MultiplayerGameController {
         scheduleBotTurnIfNeeded();
     }
 
+    /** Redraws the host's own game screen from the engine. */
     private void refreshHostView() {
         Player host = playersById.get("host");
         Player current = gameEngine.getCurrentPlayer();
@@ -615,6 +638,10 @@ public class MultiplayerGameController {
         );
     }
 
+    /**
+     * Sends every client its updated state.
+     * Called after every change, not only at the start.
+     */
     private synchronized void sendInitialStates() {
         Map<Integer, GameStateMessage> states =
                 GameStateBuilder.buildForClients(
@@ -637,6 +664,7 @@ public class MultiplayerGameController {
         }
     }
 
+    /** Ranks players by cards left (winner first) and shows the results to everyone. */
     private void finishGame(Player winner) {
         if (gameFinished) {
             return;
@@ -720,6 +748,7 @@ public class MultiplayerGameController {
         stage.getScene().setRoot(resultsView.getRoot());
     }
 
+    /** Tells one client why its request was refused. */
     private void sendError(int clientId, String details) {
         try {
             hostServer.sendToClient(
@@ -735,6 +764,7 @@ public class MultiplayerGameController {
         }
     }
 
+    /** Tells the host why their card could not be played. */
     private void showCannotPlayMessage(String message) {
         Platform.runLater(() -> {
             Alert alert = new Alert(Alert.AlertType.INFORMATION);

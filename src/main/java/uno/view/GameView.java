@@ -24,6 +24,11 @@ import java.util.regex.Pattern;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * The game screen: players in turn order, the discard and draw piles,
+ * the last action and the player's hand. Controllers fill it in and
+ * attach the button handlers.
+ */
 public class GameView {
 
     private static final Pattern PLAYED_CARD_MESSAGE = Pattern.compile(
@@ -54,8 +59,8 @@ public class GameView {
 
     private boolean playerControlsEnabled = false;
 
-    // Null supports older controllers without playable-card IDs.
-    // An empty set means no hand cards are playable.
+    // IDs of the hand cards that may be played now.
+    // Null allows every card; an empty set allows none.
     private Set<String> playableCardIds;
 
     public GameView() {
@@ -256,10 +261,12 @@ public class GameView {
         return rulesButton;
     }
 
+    /** Relabels Draw Card as Keep Card while a drawn card may be played. */
     public void setKeepCardAvailable(boolean available) {
         drawCardButton.setText(available ? "Keep Card" : "Draw Card");
     }
 
+    /** Updates the hand title, action banner, discard pile and active color. */
     public void updateGameInfo(
             String playerName,
             Card topCard,
@@ -383,6 +390,7 @@ public class GameView {
         }
     }
 
+    /** Names and hand sizes must line up one to one. */
     private boolean hasValidPlayerInformation(
             List<String> playerNames,
             List<String> handSizes) {
@@ -392,6 +400,7 @@ public class GameView {
                 && playerNames.size() == handSizes.size();
     }
 
+    /** One player's name and card count. The current player is highlighted. */
     private VBox createPlayerBox(
             String playerName,
             String handSize,
@@ -449,6 +458,8 @@ public class GameView {
             Button cardButton = new Button();
             setCardFace(cardButton, card);
             cardButton.setWrapText(true);
+
+            // The card ID is kept on the button to check playability later.
             cardButton.setUserData(card.getId());
             cardButton.getStyleClass().addAll(
                     "uno-card",
@@ -491,6 +502,7 @@ public class GameView {
         return handButtons;
     }
 
+    /** Shows the card image, or the card's text if the image is missing. */
     private void setCardFace(Button button, Card card) {
         String text = getCardText(card);
         button.setText(text);
@@ -527,6 +539,7 @@ public class GameView {
         }
     }
 
+    /** Loads an image from src/main/resources/cards, or returns null. */
     private Image loadCardImage(String fileName) {
         var resource = GameView.class.getResource("/cards/" + fileName);
 
@@ -538,6 +551,10 @@ public class GameView {
         return image.isError() ? null : image;
     }
 
+    /**
+     * Color letter plus value, for example R5.png, BS.png (Skip),
+     * YR.png (Reverse) or GA2.png (Draw 2). Wilds are WC.png and W4.png.
+     */
     private String getCardImageFileName(Card card) {
         return switch (card.getType()) {
             case WILD -> "WC.png";
@@ -555,6 +572,7 @@ public class GameView {
         };
     }
 
+    /** Short card label, used when an image is missing. */
     private String getCardText(Card card) {
         return switch (card.getType()) {
             case ZERO -> "0";
@@ -575,6 +593,7 @@ public class GameView {
         };
     }
 
+    /** Enables the hand and Draw button during the player's turn only. */
     public void setPlayerControlsEnabled(boolean enabled) {
         playerControlsEnabled = enabled;
 
@@ -584,6 +603,7 @@ public class GameView {
         updateHandAvailability();
     }
 
+    /** Updates the draw pile's screen-reader text with the cards left. */
     public void updateDrawPileCount(int remainingCards) {
         drawPile.setAccessibleText(
                 "Draw pile, " + remainingCards + " cards remaining"

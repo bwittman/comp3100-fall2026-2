@@ -28,6 +28,7 @@ public class Card implements Serializable {
     private final Color color;
     private final Type type;
 
+    // Each card gets a random ID so the host and clients can refer to it.
     public Card(Color color, Type type) {
         this.id = UUID.randomUUID().toString();
         this.color = color;

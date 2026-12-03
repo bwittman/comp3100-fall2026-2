@@ -10,6 +10,10 @@ import uno.view.MainMenuView;
 import java.net.URL;
 import java.util.Objects;
 
+/**
+ * Starts UNO: builds the window, loads the styles and sounds, and
+ * opens the main menu. Run Launcher from the IDE.
+ */
 public class Main extends Application {
 
     private SoundController sounds;
@@ -37,6 +41,7 @@ public class Main extends Application {
         stage.show();
     }
 
+    /** Releases the audio when the window closes. */
     @Override
     public void stop() {
         if (sounds != null) {

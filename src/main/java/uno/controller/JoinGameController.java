@@ -8,6 +8,7 @@ import uno.view.MainMenuView;
 
 import java.io.IOException;
 
+/** Controls the Join Game screen: connects to the host and joins its lobby. */
 public class JoinGameController {
 
     private final JoinGameView view;
@@ -24,6 +25,10 @@ public class JoinGameController {
         view.getBackButton().setOnAction(event -> goBack());
     }
 
+    /**
+     * Checks the inputs, then connects on a background thread
+     * so the window stays responsive.
+     */
     private void connect() {
         String name = view.getNameField().getText().trim();
         String host = view.getIpField().getText().trim();
@@ -46,6 +51,11 @@ public class JoinGameController {
         connectThread.start();
     }
 
+    /**
+     * Runs on the connect thread: opens the socket, asks to join, and opens
+     * the client lobby if the host accepts. The player can press Back at
+     * any time, so canceled is checked after each slow step.
+     */
     private void attemptConnection(String name, String host) {
         ClientConnection connection = null;
 
@@ -138,6 +148,7 @@ public class JoinGameController {
         }
     }
 
+    /** Shows the error and re-enables Connect, unless the player already left. */
     private void showConnectionFailure(String message) {
         Platform.runLater(() -> {
             if (!cancelled) {
@@ -147,6 +158,7 @@ public class JoinGameController {
         });
     }
 
+    /** Back button: cancels any connection in progress and returns to the menu. */
     private void goBack() {
         cancelled = true;
 
@@ -159,6 +171,7 @@ public class JoinGameController {
         stage.getScene().setRoot(mainMenuView.getRoot());
     }
 
+    /** Closes a connection that may be null or already closed. */
     private void closeQuietly(ClientConnection connection) {
         if (connection != null) {
             try {

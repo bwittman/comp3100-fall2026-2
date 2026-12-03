@@ -50,6 +50,11 @@ final class HostShutdown {
         confirmEnd(false);
     }
 
+    /**
+     * Asks once and ends the session if confirmed.
+     *
+     * @param quitProgram true closes UNO, false returns to the main menu
+     */
     private void confirmEnd(boolean quitProgram) {
         if (closing || confirmationOpen) {
             return;
@@ -126,6 +131,7 @@ final class HostShutdown {
         closeDelay.play();
     }
 
+    /** Stops the server, then exits the program. */
     private void stopServerAndQuit() {
         stopServer();
 
@@ -133,6 +139,7 @@ final class HostShutdown {
         System.exit(0);
     }
 
+    /** Stops the server and opens a fresh main menu. */
     private void stopServerAndReturnToMenu() {
         stage.setOnCloseRequest(null);
         stopServer();
@@ -142,6 +149,7 @@ final class HostShutdown {
         stage.getScene().setRoot(mainMenuView.getRoot());
     }
 
+    /** Stops the server, logging any error instead of throwing it. */
     private void stopServer() {
         try {
             hostServer.stop();

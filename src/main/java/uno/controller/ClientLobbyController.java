@@ -18,6 +18,11 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+/**
+ * Runs the client side after joining: the waiting lobby, the game
+ * screen and the results screen. Host messages are read on a background
+ * thread and handled on the JavaFX thread.
+ */
 public class ClientLobbyController {
 
     private final ClientLobbyView view;
@@ -60,6 +65,7 @@ public class ClientLobbyController {
         listenerThread.start();
     }
 
+    /** Background loop that reads host messages until the connection ends. */
     private void listenForMessages() {
         try {
             while (active) {
@@ -89,6 +95,10 @@ public class ClientLobbyController {
         }
     }
 
+    /**
+     * Routes one host message. Game states and results that arrive after
+     * the player left the match are ignored.
+     */
     private void handleMessage(Object message) {
         if (!active) {
             return;
@@ -178,6 +188,7 @@ public class ClientLobbyController {
         return name;
     }
 
+    /** Rebuilds the player list and heading from a lobby update. */
     private void updateLobby(NetworkResponse message) {
         view.getPlayerList().getChildren().clear();
 
@@ -224,6 +235,7 @@ public class ClientLobbyController {
         stage.getScene().setRoot(view.getRoot());
     }
 
+    /** Opens the game screen. The hand and table arrive with the first game state. */
     private void handleGameStart() {
         if (!active || waitingInLobby || returnToLobbyPending) {
             return;
@@ -233,6 +245,7 @@ public class ClientLobbyController {
             gameView = new GameView();
             turnSounds = new TurnSounds();
 
+            // Placeholder until the first game state arrives.
             gameView.updateGameInfo(
                     playerName,
                     new Card(Card.Color.RED, Card.Type.ZERO),
@@ -263,6 +276,7 @@ public class ClientLobbyController {
         stage.getScene().setRoot(gameView.getRoot());
     }
 
+    /** Asks the host to play a card. The host checks the move and replies. */
     private void requestPlayCard(Card card) {
         if (!active
                 || matchFinished
@@ -298,6 +312,7 @@ public class ClientLobbyController {
         }
     }
 
+    /** Asks the host to draw, or to keep the drawn card and pass. */
     private void requestDrawCard() {
         if (active
                 && !matchFinished
@@ -308,6 +323,7 @@ public class ClientLobbyController {
         }
     }
 
+    /** Sends a move and tells the player if it could not be sent. */
     private void sendGameplayRequest(PlayerAction message) {
         try {
             connection.send(message);
@@ -322,6 +338,7 @@ public class ClientLobbyController {
         }
     }
 
+    /** Redraws the game screen from the host's latest state. */
     private void handleGameStateUpdate(GameStateMessage message) {
         if (!active
                 || matchFinished
@@ -474,6 +491,7 @@ public class ClientLobbyController {
         alert.showAndWait();
     }
 
+    /** Used when the socket closes or the host stops responding. */
     private void handleConnectionLost() {
         handleConnectionLost("The connection to the host was lost.");
     }
@@ -502,6 +520,7 @@ public class ClientLobbyController {
         returnToMenu();
     }
 
+    /** Leave Lobby button: disconnects and returns to the main menu. */
     private void leaveLobby() {
         returnToMenu();
     }
@@ -566,6 +585,7 @@ public class ClientLobbyController {
         System.exit(0);
     }
 
+    /** Closes the connection and opens a fresh main menu. */
     private void returnToMenu() {
         active = false;
         stage.setOnCloseRequest(null);
@@ -582,6 +602,7 @@ public class ClientLobbyController {
         stage.getScene().setRoot(mainMenuView.getRoot());
     }
 
+    /** Shows the results the host sent at the end of the match. */
     private void handleMatchResults(MatchResultsMessage message) {
         if (!active || waitingInLobby || returnToLobbyPending) {
             return;

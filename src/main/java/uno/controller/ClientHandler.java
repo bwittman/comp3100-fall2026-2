@@ -5,6 +5,7 @@ import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.net.Socket;
 
+/** The host's connection to one client, identified by its client ID. */
 public class ClientHandler {
 
     private final int clientId;
@@ -12,18 +13,15 @@ public class ClientHandler {
     private final ObjectInputStream input;
     private final ObjectOutputStream output;
 
-    public ClientHandler(int clientId, Socket socket)
-            throws IOException {
-
+    public ClientHandler(int clientId, Socket socket) throws IOException {
         this.clientId = clientId;
         this.socket = socket;
 
-        output = new ObjectOutputStream(
-                socket.getOutputStream());
+        // Output first, for the same reason as in ClientConnection.
+        output = new ObjectOutputStream(socket.getOutputStream());
         output.flush();
 
-        input = new ObjectInputStream(
-                socket.getInputStream());
+        input = new ObjectInputStream(socket.getInputStream());
 
         // Whitelist the protocol classes (see NetworkFilters for details)
         input.setObjectInputFilter(NetworkFilters.unoProtocolFilter());
@@ -32,26 +30,23 @@ public class ClientHandler {
     public int getClientId() {
         return clientId;
     }
+
     /**
      * Returns the socket used by this client connection.
-     *
-     * @return the client's socket
      */
     public Socket getSocket() {
         return socket;
     }
 
-    public synchronized void send(Object message)
-            throws IOException {
-
+    /** Sends one message. reset() makes changed objects go out in full. */
+    public synchronized void send(Object message) throws IOException {
         output.reset();
         output.writeObject(message);
         output.flush();
     }
 
-    public Object receive()
-            throws IOException, ClassNotFoundException {
-
+    /** Waits for the next message from this client. */
+    public Object receive() throws IOException, ClassNotFoundException {
         return input.readObject();
     }
 

@@ -33,11 +33,11 @@ public class MatchResultsMessage implements Serializable {
         return Collections.unmodifiableList(entries);
     }
 
+    /** One row of the results table. */
     public static class Entry implements Serializable {
 
         @Serial
-    private static final long serialVersionUID = 1L;
-
+        private static final long serialVersionUID = 1L;
         private final int rank;
         private final String playerName;
         private final String type;

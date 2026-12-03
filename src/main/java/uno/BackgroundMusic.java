@@ -12,6 +12,10 @@ import java.io.IOException;
 import java.io.SequenceInputStream;
 import java.net.URL;
 
+/**
+ * Plays looping background music for the current screen: lobby music
+ * on the menus and lobbies, game music during a match.
+ */
 public final class BackgroundMusic {
     private enum Track {
         SILENT,
@@ -23,6 +27,7 @@ public final class BackgroundMusic {
     private Clip clip;
     private boolean muted;
 
+    /** Mutes or unmutes. Unmuting resumes the current track. */
     public boolean isMuted() {
         return muted;
     }
@@ -43,6 +48,10 @@ public final class BackgroundMusic {
         }
     }
 
+    /**
+     * Switches to the track for this screen. Does nothing if that track is
+     * already playing, so it is safe to call on every screen change.
+     */
     public void updateFor(Parent root) {
         Track requestedTrack = trackFor(root);
 
@@ -70,6 +79,7 @@ public final class BackgroundMusic {
         }
     }
 
+    /** Picks the track from the screen's style classes. */
     private Track trackFor(Parent root) {
         if (root.getStyleClass().contains("game-screen")) {
             return Track.GAME;
@@ -82,10 +92,13 @@ public final class BackgroundMusic {
                 || root.lookup(".results-panel") != null) {
             return Track.LOBBY;
         }
-
         return Track.SILENT;
     }
 
+    /**
+     * Joins the intro and the loop into one clip that loops from the end
+     * of the intro, so the intro plays only once.
+     */
     private void playGameMusic()
             throws IOException, UnsupportedAudioFileException, LineUnavailableException {
         try (AudioInputStream intro = openTrack("game.wav");
@@ -111,6 +124,7 @@ public final class BackgroundMusic {
         }
     }
 
+    /** Opens a clip, lowers its volume by 12 dB and loops it. */
     private void playClip(AudioInputStream audio, int loopStart)
             throws IOException, LineUnavailableException {
         clip = AudioSystem.getClip();
@@ -127,6 +141,7 @@ public final class BackgroundMusic {
         clip.loop(Clip.LOOP_CONTINUOUSLY);
     }
 
+    /** Opens a WAV file from src/main/resources/audio. */
     private AudioInputStream openTrack(String name)
             throws IOException, UnsupportedAudioFileException {
         URL resource = BackgroundMusic.class.getResource("/audio/" + name);
@@ -134,16 +149,15 @@ public final class BackgroundMusic {
         if (resource == null) {
             throw new IOException("Missing audio file: " + name);
         }
-
         return AudioSystem.getAudioInputStream(resource);
     }
 
+    /** Stops and releases the current clip. */
     public void stop() {
         if (clip != null) {
             clip.close();
             clip = null;
         }
-
         currentTrack = Track.SILENT;
     }
 }

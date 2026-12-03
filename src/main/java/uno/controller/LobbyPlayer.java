@@ -17,6 +17,7 @@ public class LobbyPlayer {
     private final PlayerType type;
     private final int clientId;
 
+    /** @param clientId the client's connection ID, or -1 for the host and AI players */
     public LobbyPlayer(String name, PlayerType type, int clientId) {
         this.name = name;
         this.type = type;

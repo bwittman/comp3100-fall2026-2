@@ -11,6 +11,11 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiConsumer;
 import java.util.function.IntConsumer;
 
+/**
+ * The host's server socket. Accepts up to maxPlayers - 1 clients (the
+ * host is the other player), gives each an ID and a reading thread, and
+ * passes their messages and disconnects to the controllers.
+ */
 public class HostServer {
 
     private static final int REJECTION_TIMEOUT_MS = 5000;
@@ -34,6 +39,7 @@ public class HostServer {
     private volatile BiConsumer<Integer, Object> messageHandler;
     private volatile IntConsumer disconnectHandler;
 
+    /** @param maxPlayers total players including the host, 2 to 6 */
     public HostServer(int maxPlayers) {
         if (maxPlayers < 2 || maxPlayers > 6) {
             throw new IllegalArgumentException(
@@ -43,11 +49,16 @@ public class HostServer {
         this.maxPlayers = maxPlayers;
     }
 
+    /**
+     * Sets who receives client messages. The lobby and the game each set
+     * their own. Runs on the client's socket thread, not the JavaFX thread.
+     */
     public void setMessageHandler(
             BiConsumer<Integer, Object> messageHandler) {
         this.messageHandler = messageHandler;
     }
 
+    /** Sets what runs when a client disconnects. Also runs on a socket thread. */
     public void setDisconnectHandler(IntConsumer disconnectHandler) {
         this.disconnectHandler = disconnectHandler;
     }

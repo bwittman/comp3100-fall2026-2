@@ -128,6 +128,7 @@ public class LobbyManager {
         }
     }
 
+    /** Checks every player except the one at ownIndex, ignoring case. */
     private boolean nameUsedByAnotherPlayer(String name, int ownIndex) {
         for (int j = 0; j < players.size(); j++) {
             if (j != ownIndex && players.get(j).getName().equalsIgnoreCase(name)) {
@@ -197,6 +198,7 @@ public class LobbyManager {
         return hasName(name);
     }
 
+    /** Checks all players, ignoring case and surrounding spaces. */
     private boolean hasName(String name) {
         String normalizedName = name.trim();
 
